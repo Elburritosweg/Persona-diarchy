@@ -282,7 +282,7 @@ input[type=checkbox]{border-radius:0}
     </div>
   </div>
 </header>
-<div class="bar"><span class="sync" id="sync"></span></div>
+<div class="bar"><span class="sync" id="sync" role="status"></span><button class="btn hide" id="loginBtn">🔑 Accedi con Google per salvare</button></div>
 <nav role="tablist" id="tabs"></nav>
 <main id="view"></main>
 
@@ -301,9 +301,26 @@ function fresh(){return{today:'2024-09-02',
   links:ARC.map((a,i)=>({id:uid(),arc:ROM[i]+' · '+a,name:'',rank:0,prog:0,max:5,lv:Array(10).fill(''),pre:false,notes:'',show:false})),
   quests:[],days:{},abil:[],places:[],home:{title:'Benvenuti, avventurieri',welcome:'',recapTitle:'Cosa è successo nella scorsa sessione',recapDate:'',recap:'',rules:[]}}}
 let S=fresh();
-let isDM=false,editing=false,canSync=false,ref=null;
+let isDM=true,editing=false;
 let tab='home',cal={y:START[0],m:START[1]},selDay=null,aSort='name',aDir=1,aFilter='all',qFilter='all',qPlace='';
-let saveT=null,lastJSON='';
+
+/* ---------- Firebase ---------- */
+const FB_CONFIG={
+  apiKey:"AIzaSyCuaOdQSOT0fnwAjRZu-dQ_tqG27VxglfM",
+  authDomain:"campagna-persona.firebaseapp.com",
+  projectId:"campagna-persona",
+  storageBucket:"campagna-persona.firebasestorage.app",
+  messagingSenderId:"387624663577",
+  appId:"1:387624663577:web:821ca37adf897fa8fe0888",
+  measurementId:"G-DF6PRXDGT9"
+};
+const FB_URL='https://www.gstatic.com/firebasejs/13.4.0/firebase-';
+let fb=null;            /* collegamento al documento campaign/state */
+let ready=false;        /* true dopo la prima risposta del server: prima non si scrive mai */
+let cloud;              /* undefined = non ancora letto, null = documento assente */
+let dmAuth=false;       /* PIN inserito in questa visita */
+let saveT=null,writing=0,lastJSON='';
+let hold=false,remote=null,asking=false,needLogin=false;
 
 const TABS=[['home','Home'],['links','Social Link'],['quests','Quest'],['places','Luoghi'],['cal','Calendario'],['abil','Abilità'],['giant','Abilità potenti'],['util','Utilità'],['dice','Dadi']];
 
@@ -312,41 +329,149 @@ function loadLocal(){try{const j=localStorage.getItem('dnd-state');if(j){S=Objec
 function saveLocal(){try{localStorage.setItem('dnd-state',JSON.stringify(S))}catch(e){}}
 const getMeta=()=>{try{return JSON.parse(localStorage.getItem('dnd-meta'))||null}catch(e){return null}};
 function setMeta(m){try{localStorage.setItem('dnd-meta',JSON.stringify(Object.assign({},getMeta(),m)))}catch(e){}}
+const status=m=>{$('#sync').textContent=m};
+const hs=o=>String(h53(sig(o)));
+const unsaved=()=>!!(getMeta()||{}).dirty;
 function queueSave(){
   saveLocal();
-  if(!canSync||!dmOK()||!ref)return;
-  clearTimeout(saveT);
-  $('#sync').textContent='Salvataggio…';
-  saveT=setTimeout(async()=>{
-    const j=JSON.stringify(S);lastJSON=j;
-    try{await ref.set({json:j});$('#sync').textContent='Salvato per i giocatori'}
-    catch(e){$('#sync').textContent='Salvataggio non riuscito'}
-  },700);
+  if(!dmAuth)return;
+  clearTimeout(saveT);saveT=null;
+  if(!ready){status('In attesa del database: le modifiche per ora sono solo su questo dispositivo.');return}
+  if(hold){status('Salvataggio online in pausa: premi il tasto DM per scegliere quale versione tenere.');return}
+  status('Salvataggio…');
+  saveT=setTimeout(flush,700);
 }
-async function startLocal(){setupDM();render();await fromFile()}
-async function initShared(){
+async function flush(){
+  clearTimeout(saveT);saveT=null;
+  if(!fb||!ready||hold||!dmAuth)return;
+  if(cloud===null){seed();return}
+  const j=JSON.stringify(S);
+  if(new Blob([j]).size>1000000){status('Dati troppo grandi per Firestore (limite 1 MB): non salvati online. Esporta un backup.');return}
+  lastJSON=j;writing++;status('Salvataggio…');
+  const slow=setTimeout(()=>status('In attesa di connessione: non chiudere la pagina.'),8000);
   try{
-    if(!(window.claude&&claude.use)){await startLocal();return}
-    const [user,db]=await Promise.all([claude.use('user'),claude.use('db')]);
-    if(!db){await startLocal();return}
-    canSync=true;ref=db.doc('campaign/state');
-    isDM=user?((await user.canEdit())||(await user.isOwner())):false;
-    let timer=setTimeout(()=>{},0);
-    ref.onSnapshot(snap=>{
-      if(snap.exists){
-        const j=snap.data().json;
-        if(j&&j!==lastJSON){lastJSON=j;try{S=Object.assign(fresh(),JSON.parse(j))}catch(e){}if(!editing)render()}
-      }
-      $('#sync').textContent=isDM?'Collegato: i giocatori vedono ciò che riveli':'';
-    },()=>{});
-    setupDM();render();
-  }catch(e){}
+    await fb.setDoc(fb.ref,{json:j});
+    writing--;cloud=j;needLogin=false;$('#loginBtn').classList.add('hide');
+    if(!writing&&!saveT&&JSON.stringify(S)===j){setMeta({dirty:false,cloudSig:hs(JSON.parse(j))});status('Salvato online ✓')}
+  }catch(e){
+    writing--;
+    if(e&&e.code==='permission-denied'){
+      needLogin=true;
+      const u=fb.auth&&fb.auth.currentUser;
+      status(u?'L’account '+u.email+' non ha il permesso di scrivere: controlla le regole di Firestore.':'Firestore ha rifiutato il salvataggio: accedi con l’account del DM.');
+      if(fb.auth)$('#loginBtn').classList.remove('hide');
+    }else status('Salvataggio online non riuscito ('+((e&&e.code)||'errore')+'). Le modifiche restano su questo dispositivo.');
+  }finally{clearTimeout(slow)}
 }
-function setupDM(){
-  /* Fuori da Claude (GitHub Pages, file locale) il tasto DM e le impostazioni ci sono sempre: li protegge il PIN. */
-  if(!canSync)isDM=true;
-  if(isDM)$('#dmBtn').classList.remove('hide');
+/* primo caricamento su un database vuoto: serve una conferma esplicita */
+async function seed(){
+  if(asking||!dmAuth||!ready||cloud!==null)return;
+  asking=true;
+  const n=S.links.filter(l=>l.name).length;
+  const ok=await ask('Il database online è vuoto. Pubblicare i dati di questo dispositivo ('+n+' social link con nome, '+S.abil.length+' abilità, '+S.quests.length+' quest)? Se non sono quelli giusti premi Annulla e usa prima “Importa backup” nella scheda Utilità.');
+  asking=false;
+  if(ok&&cloud===null){cloud=JSON.stringify(S);setMeta({dirty:true});flush()}
+  else if(!ok)status('Database ancora vuoto: nulla è stato pubblicato.');
 }
+/* ridisegna senza interrompere chi sta scrivendo */
+function refresh(){
+  const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if(editing&&typing)return;
+  const id=typing&&a.id,pos=id?a.selectionStart:null,y=window.scrollY;
+  if(tab==='dice')dRead();
+  render();
+  const n=id&&document.getElementById(id);
+  if(n){n.focus();if(pos!=null)try{n.setSelectionRange(pos,pos)}catch(e){}}
+  window.scrollTo(0,y);
+}
+let shown=false;
+function useRemote(data){
+  S=Object.assign(fresh(),data);saveLocal();setMeta({dirty:false,cloudSig:hs(data)});
+  hold=false;
+  if(!shown){shown=true;calToday()}
+  refresh();
+}
+function receive(data,j){
+  remote=data;
+  const h=hs(data);
+  if(h===hs(S)){hold=false;shown=true;setMeta({dirty:false,cloudSig:h});return}
+  if(saveT||writing)return; /* sto salvando modifiche più nuove */
+  const m=getMeta();
+  /* chi arriva dalla primissima versione non ha il segno "modificato": si confrontano le date */
+  const dirty=m?!!m.dirty:(!!S.ts&&S.ts>(data.ts||0));
+  if(!dirty){useRemote(data);return}
+  if(needLogin)return; /* aspetto l'accesso del DM */
+  if(m&&m.cloudSig===h){ /* online non è cambiato: mancano solo le mie modifiche */
+    if(dmAuth)flush();else status('Su questo dispositivo ci sono modifiche non ancora online: attiva la modalità DM per salvarle.');
+    return}
+  conflict();
+}
+function choose(msg,opts){return new Promise(res=>{
+  const o=document.createElement('div');o.className='ovl';
+  o.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true"><p>${esc(msg)}</p><div class="tools">${opts.map(([v,t],i)=>`<button class="btn ${i?'':'red'}" data-v="${v}">${esc(t)}</button>`).join('')}</div></div>`;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){o.remove();res(b.dataset.v)}});
+  document.body.appendChild(o);o.querySelector('button').focus()})}
+async function conflict(){
+  hold=true;
+  if(asking)return;
+  asking=true;
+  const c=await choose('Questo dispositivo ha modifiche mai salvate online, diverse dalla versione sul database. Quale vuoi tenere? La versione scartata viene sovrascritta.',[['online','Usa la versione online'],['mine','Pubblica la mia (PIN)'],['later','Decidi dopo']]);
+  if(c==='online')useRemote(remote);
+  else if(c==='mine'&&(dmAuth||await askPin())){hold=false;flush()}
+  if(hold)status('Salvataggio online in pausa: premi il tasto DM per scegliere quale versione tenere.');
+  asking=false;
+}
+/* chiamata quando il DM entra in modalità DM */
+function onDM(){
+  if(!ready){status('In attesa del database: controlla la connessione.');return}
+  if(hold)conflict();else if(cloud===null)seed();else if(unsaved())flush();
+}
+function onSnap(snap){
+  if(snap.metadata.hasPendingWrites)return;
+  if(snap.metadata.fromCache){if(ready)status('Sei offline: gli aggiornamenti arriveranno alla riconnessione.');return}
+  const first=!ready;ready=true;
+  if(!snap.exists()){
+    if(writing)return;
+    cloud=null;hold=false;
+    status('Il database è ancora vuoto: il DM deve attivare la modalità DM per pubblicare la campagna.');
+    if(first&&!hadLocal)fromFile();
+    if(dmAuth&&!needLogin)seed();
+    return}
+  let data;const j=snap.data().json;
+  try{data=JSON.parse(j)}catch(e){}
+  if(!validData(data)){ready=false;status('Il documento campaign/state non è in un formato valido: nulla viene sovrascritto.');return}
+  cloud=j;
+  if(!needLogin&&!saveT&&!writing)status(j===lastJSON?'Salvato online ✓':'');
+  receive(data,j);
+}
+async function connect(){
+  try{
+    const [A,F]=await Promise.all([import(FB_URL+'app.js'),import(FB_URL+'firestore.js')]);
+    const app=A.initializeApp(FB_CONFIG),db=F.getFirestore(app);
+    fb={ref:F.doc(db,'campaign','state'),setDoc:F.setDoc};
+    F.onSnapshot(fb.ref,{includeMetadataChanges:true},onSnap,e=>{
+      ready=false;status('Lettura dal database non riuscita ('+e.code+'): controlla le regole di Firestore e ricarica.');
+      if(!hadLocal)fromFile()});
+    /* accesso Google: serve solo se le regole di Firestore limitano la scrittura al DM */
+    import(FB_URL+'auth.js').then(U=>{
+      fb.auth=U.getAuth(app);
+      fb.login=()=>U.signInWithPopup(fb.auth,new U.GoogleAuthProvider());
+      U.onAuthStateChanged(fb.auth,u=>{if(u&&unsaved()&&dmAuth){needLogin=false;flush()}});
+      if(needLogin)$('#loginBtn').classList.remove('hide');
+    }).catch(()=>{});
+    import(FB_URL+'analytics.js').then(async N=>{if(await N.isSupported())N.getAnalytics(app)}).catch(()=>{});
+  }catch(e){
+    status('Impossibile collegarsi a Firebase: vedi l’ultima copia salvata. Ricarica quando sei online.');
+    if(!hadLocal)fromFile();
+  }
+}
+$('#loginBtn').addEventListener('click',()=>{if(!fb||!fb.login)return;
+  fb.login().then(()=>{needLogin=false;if(dmAuth)flush();else status('Accesso eseguito: attiva la modalità DM.')})
+  .catch(e=>status('Accesso non riuscito ('+(e.code||'errore')+').'))});
+/* salva anche il campo che si sta ancora scrivendo quando si cambia app o scheda */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden'||!editing)return;
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur();if(saveT)flush()});
+window.addEventListener('beforeunload',e=>{if(saveT||writing){e.preventDefault();e.returnValue=''}});
 
 /* ---------- helpers ---------- */
 const cfg=()=>S.cfg||{};
@@ -374,7 +499,7 @@ function askPin(){return new Promise(res=>{
   o.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true"><p>Inserisci il PIN del DM (4 cifre)</p><input type="password" id="pinIn" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN"><p class="mute" id="pinErr" role="alert" style="min-height:1.4em;font-size:15px"></p><div class="tools"><button class="btn red" data-q="1">Entra</button><button class="btn" data-q="0">Annulla</button></div></div>';
   const inp=o.querySelector('#pinIn'),err=o.querySelector('#pinErr');
   const done=v=>{o.remove();res(v)};
-  const tryIt=()=>{if(h53('pid:'+inp.value)===PINH)done(true);else{err.textContent='PIN errato.';inp.value='';inp.focus()}};
+  const tryIt=()=>{if(h53('pid:'+inp.value)===PINH){dmAuth=true;done(true)}else{err.textContent='PIN errato.';inp.value='';inp.focus()}};
   o.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){b.dataset.q==='1'?tryIt():done(false)}else if(e.target===o)done(false)});
   o.addEventListener('keydown',e=>{if(e.key==='Escape')done(false);else if(e.key==='Enter')tryIt()});
   inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,4);if(inp.value.length===4)tryIt()});
@@ -386,8 +511,7 @@ function vSettings(){
   const sw=(k,t,d)=>`<label class="sw card"><input type="checkbox" data-cfg="${k}" ${C[k]?'checked':''}><span class="sl" aria-hidden="true"></span><span><b>${t}</b><small>${d}</small></span></label>`;
   return `<section class="hero"><p class="kicker">Solo DM</p><h2>Impostazioni</h2><p>Gli interruttori generali della campagna.</p></section><div class="grid">`+
    sw('zar','✨ Nessuno resiste a Zar','Quando è attivo, tutti i giocatori vedono un livello in più del normale (abilità e ricompense). Quelle viste grazie a Zar hanno un segno speciale.')+
-   sw('showAll','👁 Mostra tutte le abilità','Rende visibili tutte le abilità segnate come “Visibili”, anche se il livello del social link non è ancora raggiunto. Sono contrassegnate come non ancora possedute.')+
-   sw('allDM','🛡️ Tutti sono DM','Chiunque apra la pagina può attivare la Modalità DM e modificare. Per salvare per tutti servono i permessi di modifica sulla pagina.')+`</div>`;
+   sw('showAll','👁 Mostra tutte le abilità','Rende visibili tutte le abilità segnate come “Visibili”, anche se il livello del social link non è ancora raggiunto. Sono contrassegnate come non ancora possedute.')+`</div>`;
 }
 let calcOpen=false,calcX='',calcR='',calcAns='0';
 function calcEval(s){const t=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'');if(!t)return '';let i=0;
@@ -643,8 +767,8 @@ function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filt
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
-<p>Il <b>backup completo</b> comprende tutto: social link (con condizioni e ricompense), abilità, quest, luoghi con token e disegni, calendario e Home. Le immagini caricate non sono dentro il file, c’è solo il loro riferimento.</p><p>“Esporta versione giocatori” contiene solo ciò che hai reso visibile. Per un sito tuo: salvala in un file chiamato <b>campaign.json</b> accanto a <b>index.html</b>, e ogni volta che aggiorni la campagna sostituisci quel file. “Esporta tutto” è il tuo backup completo con le parti segrete.</p>
-<div class="tools"><button class="btn red" data-act="dlAll">⬇ Scarica backup completo (file)</button><button class="btn" data-act="dlPl">⬇ Scarica campaign.json per i giocatori (senza segreti)</button><label class="btn" style="display:inline-flex;align-items:center">⬆ Carica backup da file<input type="file" id="impfile" accept=".json,application/json" style="display:none"></label></div><p class="mute" id="bkMsg" role="status"></p>
+<p>Il <b>backup completo</b> comprende tutto: social link (con condizioni e ricompense), abilità, quest, luoghi con token e disegni, calendario e Home. Le immagini caricate non sono dentro il file, c’è solo il loro riferimento.</p><p>La campagna si salva da sola su Firestore. “Esporta versione giocatori” contiene solo ciò che hai reso visibile; “Esporta tutto” è il tuo backup completo con le parti segrete.</p>
+<div class="tools"><button class="btn red" data-act="dlAll">⬇ Scarica backup completo (file)</button><button class="btn" data-act="dlPl">⬇ Scarica la versione giocatori (senza segreti)</button><label class="btn" style="display:inline-flex;align-items:center">⬆ Carica backup da file<input type="file" id="impfile" accept=".json,application/json" style="display:none"></label></div><p class="mute" id="bkMsg" role="status"></p>
 <div class="tools"><button class="btn" data-act="expPl">Esporta versione giocatori</button><button class="btn" data-act="expAll">Esporta tutto (DM)</button><button class="btn" data-act="imp">Importa dal testo</button></div>
 <textarea id="dataT" style="min-height:180px" spellcheck="false" aria-label="Dati" placeholder="Qui compare il testo da copiare. Per importare, incolla qui un backup e premi Importa."></textarea><div id="dataMsg" class="sync" role="status"></div></div>`}
 let curPlace=null,tool='view',meas=null,cur=null,drag=null,zoom=100,dcolor='#1f1a3d';const tmpImg={};
@@ -794,15 +918,15 @@ document.addEventListener('input',e=>{const SV={ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl
 function render(){
   if((tab==='data'||tab==='party')&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}$('#tabs').innerHTML=TABS.concat(editing?[['party','Party'],['data','Backup']]:[]).map(([k,v])=>`<button role="tab" aria-selected="${tab===k}" aria-label="${v}" title="${v}" data-tab="${k}"><span class="ic" aria-hidden="true">${IC[k]||'•'}</span><span class="lb">${SH[k]||v}</span></button>`).join('');
   $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings}[tab]();
-  const b=$('#dmBtn');b.textContent='🛡️ DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(!canSync)$('#sync').textContent=editing?'Le modifiche restano su questo dispositivo: per pubblicarle, Utilità → Esporta backup e carica campaign.json su GitHub.':'';if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
+  const b=$('#dmBtn');b.textContent='🛡️ DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
 }
 
 /* ---------- events ---------- */
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t)return;
-  if(t.id==='dmBtn'){if(editing){editing=false;render()}else askPin().then(ok=>{if(ok){editing=true;render()}});return}
-  if(t.id==='gearBtn'&&!editing){askPin().then(ok=>{if(ok){editing=true;tab='settings';render();window.scrollTo(0,0)}});return}
+  if(t.id==='dmBtn'){if(editing){editing=false;render()}else askPin().then(ok=>{if(ok){editing=true;render();onDM()}});return}
+  if(t.id==='gearBtn'&&!editing){askPin().then(ok=>{if(ok){editing=true;tab='settings';render();window.scrollTo(0,0);onDM()}});return}
   if(t.dataset.tab){tab=t.dataset.tab;if(tab==='home')tipSeed=Math.random();if(tab==='cal')calToday();render();window.scrollTo(0,0);const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');return}
   const a=t.dataset.act,id=t.dataset.id;
   if(a==='rank'){const l=find('links',id),n=+t.dataset.n;l.rank=(l.rank===n)?n-1:n;touch();render()}
@@ -825,7 +949,7 @@ document.addEventListener('click',e=>{
   else if(a==='resetA'){aq=afl=alv=aty=astate=awl=abl=afx='';awm='any';render()}
   else if(a==='newTip'){tipSeed=Math.random();render()}
   else if(a==='rmImg'){const l=find('links',id);l.img='';delete tmpImg[id];touch();render()}
-  else if(a==='dlAll'||a==='dlPl'){(async()=>{const full=a==='dlAll',d=new Date().toISOString().slice(0,10),r=await saveFile(full?'campagna-backup-'+d+'.json':'campaign.json',JSON.stringify(full?S:playerData(),null,1));const m=$('#bkMsg');if(m)m.textContent=r==='ok'?'File pronto: controlla i download.':'Download non riuscito: usa “Esporta” qui sotto e copia il testo.'})()}
+  else if(a==='dlAll'||a==='dlPl'){(async()=>{const full=a==='dlAll',d=new Date().toISOString().slice(0,10),r=await saveFile(full?'campagna-backup-'+d+'.json':'versione-giocatori-'+d+'.json',JSON.stringify(full?S:playerData(),null,1));const m=$('#bkMsg');if(m)m.textContent=r==='ok'?'File pronto: controlla i download.':'Download non riuscito: usa “Esporta” qui sotto e copia il testo.'})()}
   else if(a==='bkExp'){exportBackup()}
   else if(a==='bkImp'){$('#bkFile').click()}
   else if(a==='goToday'){calToday();selDay=S.today;render()}
@@ -853,13 +977,13 @@ document.addEventListener('click',e=>{
   else if(a==='clrDr'){ask('Cancellare tutti i disegni?').then(ok=>{if(ok){find('places',curPlace).dr=[];touch();render()}})}
   else if(a==='expAll'||a==='expPl'){const j=JSON.stringify(a==='expAll'?S:playerData(),null,1),ta=$('#dataT'),msg=m=>$('#dataMsg').textContent=m;ta.value=j;ta.select();
     navigator.clipboard?navigator.clipboard.writeText(j).then(()=>msg('Copiato negli appunti.'),()=>msg('Seleziona e copia il testo.')):msg('Seleziona e copia il testo.')}
-  else if(a==='imp'){let f;try{f=JSON.parse($('#dataT').value);if(!f||!Array.isArray(f.links))throw 0}catch(x){$('#dataMsg').textContent='Testo non valido.';return}ask('Sostituire tutti i dati attuali?').then(ok=>{if(ok){S=Object.assign(fresh(),f);touch();render()}})}
+  else if(a==='imp'){let f;try{f=JSON.parse($('#dataT').value);if(!f||!Array.isArray(f.links))throw 0}catch(x){$('#dataMsg').textContent='Testo non valido.';return}ask('Sostituire tutti i dati, anche online?').then(ok=>{if(ok){hold=false;S=Object.assign(fresh(),f);touch();render()}})}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
   if(t.id==='bkFile'){const f=t.files[0];t.value='';if(f)importBackup(f);return}
-  if(t.id==='impfile'){const f=t.files[0];if(f)f.text().then(x=>{let o;try{o=JSON.parse(x);if(!o||typeof o!=='object'||!Array.isArray(o.links))throw 0}catch(e){const m=$('#bkMsg');if(m)m.textContent='File non valido.';return}ask('Sostituire TUTTI i dati attuali con quelli del file?').then(ok=>{if(ok){S=Object.assign(fresh(),o);touch();render()}})});return}
+  if(t.id==='impfile'){const f=t.files[0];if(f)f.text().then(x=>{let o;try{o=JSON.parse(x);if(!o||typeof o!=='object'||!Array.isArray(o.links))throw 0}catch(e){const m=$('#bkMsg');if(m)m.textContent='File non valido.';return}ask('Sostituire TUTTI i dati, anche online, con quelli del file?').then(ok=>{if(ok){hold=false;S=Object.assign(fresh(),o);touch();render()}})});return}
   if(t.id==='unit'){const p=S.places.find(x=>x.id===curPlace);if(p){p.unit=t.value;if(t.value==='m'&&+p.ft===5)p.ft=1.5;if(t.value==='ft'&&+p.ft===1.5)p.ft=5;touch();render()}return}
   if(t.id&&t.id.startsWith('kc-')){(S.kc=S.kc||{})[t.id.slice(3)]=t.value;touch();render();return}
   if(t.id==='lpt'){lpt=t.value;render();return}
@@ -908,44 +1032,38 @@ async function readPublished(){
     const text=await r.text();
     let data;try{data=JSON.parse(text.replace(/^\uFEFF/,''))}catch(e){}
     if(!validData(data)){say('Il file '+name+' non è valido: non è stato caricato.');return null}
-    return{data,hash:String(h53(text))};
+    return{data};
   }
   return null;
 }
 async function fromFile(){
-  const pub=await readPublished();if(!pub)return;
-  const {data,hash}=pub,meta=getMeta();
-  const use=()=>{S=Object.assign(fresh(),data);saveLocal();setMeta({base:hash,dirty:false});calToday();render()};
-  /* i dati salvati dalla versione precedente non hanno il segno "modificato": si confrontano le date */
-  const dirty=meta?!!meta.dirty:(!!S.ts&&S.ts>(data.ts||0));
-  if(sig(data)===sig(S)){setMeta({base:hash,dirty:false});return}
-  if(!dirty){use();return}
-  if(meta&&meta.base===hash)return; /* stessa base di prima: restano le modifiche locali */
-  if(sig(data)===sig(playerData())){setMeta({base:hash,dirty:true});return} /* è la versione giocatori dei miei dati */
-  if(await ask('È stato pubblicato un campaign.json diverso, ma su questo dispositivo hai modifiche locali. Caricare quello pubblicato? Le modifiche locali andranno perse (premi Annulla per tenerle).'))use();
-  else setMeta({base:hash,dirty:true});
+  const pub=await readPublished();
+  if(!pub||(ready&&cloud!==null)||unsaved())return;
+  S=Object.assign(fresh(),pub.data);saveLocal();calToday();refresh();
 }
 
 /* ---------- backup dalla scheda Utilità ---------- */
-function backupCard(){return `<div class="card" style="margin-bottom:14px"><h3>💾 Backup della campagna</h3><p class="mute">Riservato al DM (serve il PIN). Il file contiene tutti i dati, segreti compresi. Per aggiornare il sito, carica il file esportato su GitHub col nome <b>campaign.json</b>, nella stessa cartella di index.html.</p><div class="tools"><button class="btn red" data-act="bkExp">⬇ Esporta backup (.json)</button><button class="btn" data-act="bkImp">⬆ Importa backup (.json)</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="mute" id="utilMsg" role="status"></p></div>`}
+function backupCard(){return `<div class="card" style="margin-bottom:14px"><h3>💾 Backup della campagna</h3><p class="mute">Riservato al DM (serve il PIN). Le modifiche si salvano online da sole: questo è un backup di sicurezza, con tutti i dati e i segreti compresi. Importare un backup sostituisce la campagna <b>per tutti</b>.</p><div class="tools"><button class="btn red" data-act="bkExp">⬇ Esporta backup (.json)</button><button class="btn" data-act="bkImp">⬆ Importa backup (.json)</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div><p class="mute" id="utilMsg" role="status"></p></div>`}
 const dmGate=()=>editing?Promise.resolve(true):askPin();
 const utilSay=m=>{const e=$('#utilMsg');if(e)e.textContent=m;say(m)};
 async function exportBackup(){
   if(!await dmGate())return;
   if(document.activeElement)document.activeElement.blur();
-  const r=await saveFile('campaign.json',JSON.stringify(S,null,1));
-  utilSay(r==='ok'?'Backup pronto: controlla i download (campaign.json).':'Download non riuscito.');
+  const r=await saveFile('campagna-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,1));
+  utilSay(r==='ok'?'Backup pronto: controlla i download.':'Download non riuscito.');
 }
 async function importBackup(file){
   let o;try{o=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}catch(e){}
   if(!validData(o)){utilSay('File non valido: scegli un backup .json della campagna.');return}
   if(!await dmGate())return;
-  if(!await ask('Sostituire TUTTI i dati attuali con quelli di “'+file.name+'”?'))return;
+  if(!await ask('Sostituire TUTTI i dati, anche online per i giocatori, con quelli di “'+file.name+'”?'))return;
+  hold=false;
   S=Object.assign(fresh(),o);curPlace=null;selDay=null;touch();calToday();render();
-  utilSay('Backup importato su questo dispositivo.');
+  utilSay('Backup importato.');
 }
 
-loadLocal();calToday();render();initShared();
+const hadLocal=(()=>{try{return !!localStorage.getItem('dnd-state')}catch(e){return false}})();
+loadLocal();calToday();render();connect();
 </script>
 </body>
 </html>
