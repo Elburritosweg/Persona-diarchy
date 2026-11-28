@@ -353,6 +353,25 @@ nav.open .sheet button[aria-current=page]{border-color:transparent}
 }
 nav button span{white-space:nowrap}
 @media (max-width:359px){nav button{font-size:11.5px}}
+.curbox{margin-top:12px;border-top:2px dashed var(--line);padding-top:8px}
+.curbox h4{margin:0 0 6px;font-size:16px}
+.curgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cur{display:grid;gap:2px;font-weight:800}
+.cur small{font-size:12px;color:var(--mute)}
+.cur input{padding:4px 6px;min-height:40px;text-align:center}
+.cur em{font-style:normal;font-size:13px;text-align:center;color:var(--mute)}
+.stks{position:absolute;left:3px;bottom:3px;display:flex}
+.stks img,.stks i,.stkone img,.stkone i,.stkopt img,.stkopt i{width:22px;height:22px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-right:-7px;font-size:11px;display:grid;place-items:center;font-style:normal;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.stks .more{background:var(--ink,#130d1c);color:#fff}
+.stkrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.stkone{display:inline-flex;align-items:center;gap:6px}
+.stkone img,.stkone i{width:34px;height:34px;margin:0;font-size:15px}
+.stkpick{display:flex;flex-wrap:wrap;gap:8px}
+.stkopt{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:2px solid var(--line);cursor:pointer;font-weight:700}
+.stkopt img,.stkopt i{width:28px;height:28px;margin:0}
+.stkup .tools{align-items:center}
+.stks{left:2px;bottom:1px}.stks img,.stks i{width:16px;height:16px;font-size:9px;margin-right:-5px;border-width:1.5px}
+@media (min-width:700px){.stks{left:3px;bottom:3px}.stks img,.stks i{width:28px;height:28px;font-size:11px;margin-right:-7px;border-width:2px}}
 </style>
 </head>
 <body>
@@ -405,7 +424,7 @@ const FB_URL='https://www.gstatic.com/firebasejs/13.4.0/firebase-';
 let fb=null;            /* collegamento al documento campaign/state */
 let ready=false;        /* true dopo la prima risposta del server: prima non si scrive mai */
 let cloud;              /* undefined = non ancora letto, null = documento assente */
-let dmAuth=false;       /* PIN inserito in questa visita */
+let dmVia='';let dmAuth=false;       /* PIN inserito in questa visita */
 let saveT=null,writing=0,lastJSON='';
 let hold=false,remote=null,asking=false,needLogin=false;
 
@@ -630,7 +649,8 @@ function vSettings(){
   const sw=(k,t,d)=>`<label class="sw card"><input type="checkbox" data-cfg="${k}" ${C[k]?'checked':''}><span class="sl" aria-hidden="true"></span><span><b>${t}</b><small>${d}</small></span></label>`;
   return `<section class="hero"><p class="kicker">Solo DM</p><h2>Impostazioni</h2><p>Gli interruttori generali della campagna.</p></section><div class="grid">`+
    sw('zar','✨ Nessuno resiste a Zar','Quando è attivo, tutti i giocatori vedono un livello in più del normale (abilità e ricompense). Quelle viste grazie a Zar hanno un segno speciale.')+
-   sw('showAll','👁 Mostra tutte le abilità','Rende visibili tutte le abilità segnate come “Visibili”, anche se il livello del social link non è ancora raggiunto. Sono contrassegnate come non ancora possedute.')+`</div>`;
+   sw('showAll','👁 Mostra tutte le abilità','Rende visibili tutte le abilità segnate come “Visibili”, anche se il livello del social link non è ancora raggiunto. Sono contrassegnate come non ancora possedute.')+
+   sw('allDM','🛡️ Tutti sono DM','Quando è attivo, chiunque apra la pagina può accendere la Modalità DM senza PIN e modificare. Il salvataggio online funziona solo se le regole di Firestore lo permettono.')+`</div>`;
 }
 let calcOpen=false,calcX='',calcR='',calcAns='0';
 function calcEval(s){const t=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'');if(!t)return '';let i=0;
@@ -708,7 +728,7 @@ function swatchHTML(l){const c=pc(l);
   return `<div class="fld"><small>Colore del personaggio</small><div class="swatches">${PAL.map((x,i)=>`<button style="--sw:${x}" data-act="swatch" data-id="${l.id}" data-col="${x}" aria-pressed="${c===x}" aria-label="Colore ${i+1}"></button>`).join('')}<input type="color" data-k="pcol" data-id="${l.id}" data-c="links" data-r="1" value="${c}" aria-label="Colore personalizzato"></div></div>`}
 function bioPlayer(l){
   const ranks=Array.from({length:10},(_,i)=>`<span class="${i<l.rank?'on':''}"></span>`).join('');
-  return `${timeTag(l)}${l.party?'<span class="tag">🎭 Party</span>':''}<div class="lvl" aria-label="Livello ${l.rank} su 10"><b>${l.rank}</b><span>/10</span></div><div class="ranks">${ranks}</div>${progHTML(l)}${l.notes?`<p class="about">${esc(l.notes)}</p>`:''}${condHTML(l)}${lvHTML(l)}`;
+  return `${timeTag(l)}${l.party?'<span class="tag">🎭 Party</span>':''}<div class="lvl" aria-label="Livello ${l.rank} su 10"><b>${l.rank}</b><span>/10</span></div><div class="ranks">${ranks}</div>${progHTML(l)}${l.notes?`<p class="about">${esc(l.notes)}</p>`:''}${condHTML(l)}${stkUp(l)}${lvHTML(l)}`;
 }
 function bioDM(l){
   const ranks=Array.from({length:10},(_,i)=>`<button aria-label="Livello ${i+1}" data-act="rank" data-id="${l.id}" data-n="${i+1}" class="${i<l.rank?'on':''}"></button>`).join('');
@@ -724,7 +744,7 @@ function bioDM(l){
   <div class="fld"><small>Descrizione</small><textarea data-k="notes" data-id="${l.id}" data-c="links" style="min-height:140px">${esc(l.notes)}</textarea></div>
   <div class="fld"><small>Condizioni di accesso (opzionale, visibili ai giocatori se compilate)</small><textarea data-k="cond" data-id="${l.id}" data-c="links">${esc(l.cond||'')}</textarea></div>
   <div class="fld"><small>Immagine da indirizzo web (in alternativa al caricamento)</small><input data-k="img" data-id="${l.id}" data-c="links" data-r="1" value="${esc((l.img||'').startsWith('fs:')?'':l.img||'')}" placeholder="${(l.img||'').startsWith('fs:')?'Immagine caricata':'https://…'}"></div>
-  ${lvHTML(l)}<label class="row"><input type="checkbox" data-a="pre" data-id="${l.id}" ${l.pre?'checked':''}> Mostra ai giocatori anche i livelli futuri</label>${eyeRow(l)}<button class="btn" data-act="del" data-c="links" data-id="${l.id}">Elimina</button>`;
+  ${stkUp(l)}${lvHTML(l)}<label class="row"><input type="checkbox" data-a="pre" data-id="${l.id}" ${l.pre?'checked':''}> Mostra ai giocatori anche i livelli futuri</label>${eyeRow(l)}<button class="btn" data-act="del" data-c="links" data-id="${l.id}">Elimina</button>`;
 }
 function vLinks(){
   const q=fold(lq.trim());const items=sortLinks(vis(S.links).filter(l=>(!lt||l.time===lt||l.time==='entrambi')&&(!q||linkText(l).includes(q))&&linkAdvOk(l)));
@@ -777,7 +797,7 @@ function vQuests(){
   if(!items.length)return h+'<p class="empty-msg">Nessuna quest da mostrare.</p>';
   items.sort((a,b)=>(a.type===b.type?0:a.type==='primaria'?-1:1));
   return h+'<div class="grid">'+items.map(q=>{
-    if(!editing)return `<article class="card"><span class="tag ${q.type==='primaria'?'r':''}">${esc(q.type)}</span><span class="tag">${esc(q.status)}</span><h3>${esc(q.title)}</h3><p>${esc(q.desc)}</p>${placesOf(q).map(placeTag).join('')}</article>`;
+    if(!editing)return `<article class="card"><span class="tag ${q.type==='primaria'?'r':''}">${esc(q.type)}</span><span class="tag">${esc(q.status)}</span><h3>${esc(q.title)}</h3><p>${esc(q.desc)}</p>${(q.rew||'').trim()?`<div class="cond"><b>🎁 Ricompense</b><span style="white-space:pre-wrap">${esc(q.rew)}</span></div>`:''}${placesOf(q).map(placeTag).join('')}</article>`;
     const sel=(k,opts)=>`<select data-k="${k}" data-id="${q.id}" data-c="quests" data-r="1">${opts.map(o=>`<option ${q[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
     return `<article class="card ${q.show?'':'hid'}">
       <div class="fld"><small>Titolo</small><input data-k="title" data-id="${q.id}" data-c="quests" value="${esc(q.title)}"></div>
@@ -785,6 +805,7 @@ function vQuests(){
       <div class="fld"><small>Stato</small>${sel('status',['attiva','completata','fallita','sospesa'])}</div>
       <div class="fld"><small>Descrizione</small><textarea data-k="desc" data-id="${q.id}" data-c="quests">${esc(q.desc)}</textarea></div>
       <div class="fld"><small>Luoghi (separati da virgola)</small><input data-k="places" data-id="${q.id}" data-c="quests" value="${esc(q.places)}"></div>
+      <div class="fld"><small>Ricompense possibili (nota, visibile ai giocatori se compilata)</small><textarea data-k="rew" data-id="${q.id}" data-c="quests">${esc(q.rew||'')}</textarea></div>
       ${eyeRow(q)}<button class="btn" data-act="del" data-c="quests" data-id="${q.id}">Elimina</button></article>`}).join('')+'</div>';
 }
 
@@ -795,17 +816,18 @@ function vCal(){
   h+=['L','M','M','G','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('');
   for(let i=0;i<first;i++)h+='<div class="day empty"></div>';
   for(let d=1;d<=n;d++){
-    const k=iso(y,m,d),ev=S.days[k]&&(editing||S.days[k].show)&&S.days[k].t;
-    h+=`<button class="day ${k===S.today?'today':''} ${k<S.today?'past':''} ${ev?'ev':''} ${k===selDay?'sel':''}" data-act="day" data-d="${k}">${d}</button>`}
+    const k=iso(y,m,d),ev=S.days[k]&&(editing||S.days[k].show)&&S.days[k].t,e0=S.days[k],sk=e0&&(editing||e0.show)?(e0.stk||[]):[];
+    h+=`<button class="day ${k===S.today?'today':''} ${k<S.today?'past':''} ${ev?'ev':''} ${k===selDay?'sel':''}" data-act="day" data-d="${k}">${d}${stkCells(sk)}</button>`}
   h+='</div>';
   if(selDay&&selDay.slice(0,7)===y+'-'+pad(m+1)){
     const e=S.days[selDay]||{t:'',show:false};
     const pretty=+selDay.slice(8)+' '+MESI[+selDay.slice(5,7)-1];
     if(editing)h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>
       <div class="fld"><small>Evento / nota del giorno</small><textarea id="dayT">${esc(e.t)}</textarea></div>
+      <div class="fld"><small>Sticker (membri del party)</small><div class="stkpick" id="dayStk">${S.links.filter(l=>l.party).map(l=>`<label class="stkopt"><input type="checkbox" data-stkd="${l.id}" ${(e.stk||[]).includes(l.id)?'checked':''}>${stkHTML(l)}<span>${esc(l.name||l.arc)}</span></label>`).join('')||'<span class="mute">Nessun membro del party: spunta “Membro del party” in un social link.</span>'}</div></div>
       <label class="row"><input type="checkbox" id="dayS" ${e.show?'checked':''}> Visibile ai giocatori</label>
       <div class="tools"><button class="btn red" data-act="setToday">Imposta come oggi</button><button class="btn" data-act="saveDay">Salva giorno</button></div></div>`;
-    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3><p>${e.show&&e.t?esc(e.t):'<span class="mute">Nessun evento noto.</span>'}</p></div>`;
+    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3><p>${e.show&&e.t?esc(e.t):'<span class="mute">Nessun evento noto.</span>'}</p>${e.show?stkRow(e.stk):''}</div>`;
   }
   const t=S.today;h+=`<div class="tools"><button class="btn" data-act="goToday">📍 Vai a oggi</button></div><p class="mute">Oggi in campagna: <b>${+t.slice(8)} ${MESI[+t.slice(5,7)-1]} ${t.slice(0,4)}</b></p>`;
   return h;
@@ -839,6 +861,22 @@ async function shrink(file,max){return new Promise(res=>{const u=URL.createObjec
 /* Le immagini dei personaggi stanno in documenti separati: campaign/img_... (il documento principale ha un limite di 1 MB) */
 const imgCache=new Map(),imgBusy=new Set();
 const isData=d=>typeof d==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d);
+const stkBusy=new Set();
+function stkSrc(lid){const k='img_stk_'+lid;if(imgCache.has(k))return imgCache.get(k);if(fb&&!stkBusy.has(k)){stkBusy.add(k);fb.getImg(k).then(d=>{if(isData(d)){imgCache.set(k,d);refresh()}}).catch(()=>stkBusy.delete(k))}return ''}
+const stkHTML=l=>{const s=stkSrc(l.id);return s?`<img src="${esc(s)}" alt="${esc(l.name||'sticker')}">`:`<i style="background:${pc(l)};color:${textOn(pc(l))}">${esc((l.name||'?').slice(0,1).toUpperCase())}</i>`};
+const stkCells=ids=>{const ls=(ids||[]).map(id=>S.links.find(l=>l.id===id&&l.party)).filter(Boolean);if(!ls.length)return '';return '<span class="stks">'+ls.slice(0,3).map(stkHTML).join('')+(ls.length>3?`<i class="more">+${ls.length-3}</i>`:'')+'</span>'};
+const stkRow=ids=>{const ls=(ids||[]).map(id=>S.links.find(l=>l.id===id&&l.party)).filter(Boolean);return ls.length?`<div class="stkrow">${ls.map(l=>`<span class="stkone">${stkHTML(l)}<b>${esc(l.name||l.arc)}</b></span>`).join('')}</div>`:''};
+const stkUp=l=>l.party?`<div class="fld stkup"><small>Sticker per il calendario (lo possono caricare anche i giocatori)</small><div class="tools"><span class="stkone">${stkHTML(l)}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-stk="${l.id}" aria-label="Carica sticker"></div></div>`:'';
+async function packSmall(file,max){const u=URL.createObjectURL(file),im=new Image();const ok=await new Promise(r=>{im.onload=()=>r(true);im.onerror=()=>r(false);im.src=u});if(!ok){URL.revokeObjectURL(u);return null}
+  const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  let d=c.toDataURL('image/webp',.85);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');return d}
+async function upSticker(file,lid){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
+  if(!fb||!ready){say('Per caricare lo sticker serve il collegamento al database.');return}
+  const data=await packSmall(file,256);if(!data){say('Non riesco a leggere questa immagine.');return}
+  const id='img_stk_'+lid;
+  try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
+  imgCache.set(id,data);say('Sticker caricato ✓');refresh()}
 function imgSrc(l){
   const v=l.img||'';
   if(!v.startsWith('fs:'))return safeSrc(v);
@@ -890,6 +928,7 @@ async function fullBackup(){
   for(const l of S.links){if(!(l.img||'').startsWith('fs:'))continue;const id=l.img.slice(3);
     let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}
     if(isData(d))images[id]=d;else miss++}
+  for(const l of S.links){if(!l.party)continue;const id='img_stk_'+l.id;let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   if(miss)say(miss+' immagini non scaricate: il backup le richiama soltanto.');
   return JSON.stringify(Object.keys(images).length?Object.assign({},S,{images}):S,null,1);
 }
@@ -991,7 +1030,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?`<p>${esc(H.recap)}</p>`:'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3><p style="white-space:pre-wrap">${esc(r.text)}</p></article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats});delete c.party;c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur});delete c.party;c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1045,15 +1084,16 @@ function toggleFull(fromEvent){mfull=!mfull;const b=$('#mapbox');
   else if(!mfull&&!fromEvent&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mfull)toggleFull()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mfull)toggleFull(true)});
+function curBox(l){const C=l.cur||{};return `<div class="curbox"><h4>Stats attuali</h4><div class="curgrid">${STATS.map(([k,n])=>{const v=C[k],m=(v===undefined||v===null)?'':Math.floor((v-10)/2);return `<label class="cur"><small>${k.toUpperCase()}</small><input type="number" inputmode="numeric" data-pc="${k}" data-id="${l.id}" value="${v===undefined||v===null?'':v}" aria-label="${n} attuale"><em>${m===''?'':(m>=0?'+':'')+m}</em></label>`}).join('')}</div></div>`}
 function vParty(){
-  const mem=S.links.filter(l=>l.party),T=(S.party&&S.party.tot)||{};
+  const mem=S.links.filter(l=>l.party),T=(S.party&&S.party.tot)||{},B=(S.party&&S.party.bonus)||{};
   let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Party</h2><p>Questa sezione la vedi solo tu.</p></section>`;
-  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p></div>`;
+  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div>`;
   if(!mem.length)return h+'<p class="empty-msg">Nessun membro del party. Spunta “Membro del party” in un social link.</p>';
   return h+'<div class="grid" style="margin-top:14px">'+mem.map(l=>{const c=pc(l);
     return `<article class="card" style="border-left:8px solid ${c}">${portrait(l)}<span class="tag" style="background:${c};color:${textOn(c)}">🎭 ${esc(l.arc)}</span><h3>${esc(l.name||'???')}</h3>`+
     STATS.map(([k,n])=>{const s=(l.stats&&l.stats[k])||{v:0,m:5},mx=s.m||5,p=Math.min(s.v|0,mx);
-      return `<div class="srow"><b title="${n}">${k.toUpperCase()}</b><div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${p}"><i style="width:${p/mx*100}%;background:${c}"></i></div><input type="number" min="0" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="v" value="${s.v|0}" aria-label="${n}: punti"><span>/</span><input type="number" min="1" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="m" value="${mx}" aria-label="${n}: massimo"><button class="btn" data-act="sm" data-id="${l.id}" data-s="${k}" aria-label="${n} meno uno">−</button><button class="btn" data-act="sp" data-id="${l.id}" data-s="${k}" aria-label="${n} più uno">+</button></div>`}).join('')+`</article>`}).join('')+'</div>';
+      return `<div class="srow"><b title="${n}">${k.toUpperCase()}</b><div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${p}"><i style="width:${p/mx*100}%;background:${c}"></i></div><input type="number" min="0" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="v" value="${s.v|0}" aria-label="${n}: punti"><span>/</span><input type="number" min="1" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="m" value="${mx}" aria-label="${n}: massimo"><button class="btn" data-act="sm" data-id="${l.id}" data-s="${k}" aria-label="${n} meno uno">−</button><button class="btn" data-act="sp" data-id="${l.id}" data-s="${k}" aria-label="${n} più uno">+</button></div>`}).join('')+curBox(l)+`</article>`}).join('')+'</div>';
 }
 function placeDetail(p){
   const dm=editing,w=p.w||1000,h0=p.h||700,src=safeSrc(tmpImg[p.id]||p.img);
@@ -1151,7 +1191,7 @@ function themeStage(){
   if(c){const x=c.offsetLeft-r.offsetLeft;if(x<r.scrollLeft+8||x+c.offsetWidth>r.scrollLeft+r.clientWidth-8)r.scrollLeft=x-r.clientWidth/2+c.offsetWidth/2}
 }
 function render(){
-  if((tab==='data'||tab==='party')&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}paintNav();$('#pageTitle').textContent=NAME[tab];document.body.classList.toggle('dm',editing);document.body.dataset.tab=tab;
+  if((tab==='data'||tab==='party')&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;if(editing&&dmVia==='all'&&!cfg().allDM){editing=false;dmAuth=false;dmVia=''}const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}paintNav();$('#pageTitle').textContent=NAME[tab];document.body.classList.toggle('dm',editing);document.body.dataset.tab=tab;
   const keep=($('.roster')||{}).scrollLeft||0;
   $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings}[tab]();
   const ro=$('.roster');if(ro)ro.scrollLeft=keep;themeStage();
@@ -1164,9 +1204,9 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
   const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp'];
   if(!editing&&MUT.includes(t.dataset.act))return;
-  if(t.id==='dmBtn'){if(editing){editing=false;render()}else askPin().then(ok=>{if(ok){editing=true;render();onDM()}});return}
-  if(t.id==='gearBtn'&&!editing){askPin().then(ok=>{if(ok){editing=true;tab='settings';render();window.scrollTo(0,0);onDM()}});return}
-  if(t.dataset.tab){moreOpen=false;tab=t.dataset.tab;if(tab==='home')tipSeed=Math.random();if(tab==='cal')calToday();render();window.scrollTo(0,0);const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');return}
+  if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
+  if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
+  if(t.dataset.tab){moreOpen=false;tab=t.dataset.tab;if(tab==='home')tipSeed=Math.random();if(tab==='cal'){calToday();stkBusy.clear()}render();window.scrollTo(0,0);const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');return}
   const a=t.dataset.act,id=t.dataset.id;
   if(a==='more'){toggleMore(!moreOpen)}
   else if(a==='lprev'){stepLink(-1)}
@@ -1184,7 +1224,7 @@ document.addEventListener('click',e=>{
   else if(a==='prev'||a==='next'){cal.m+=a==='next'?1:-1;if(cal.m>11){cal.m=0;cal.y++}if(cal.m<0){cal.m=11;cal.y--}render()}
   else if(a==='day'){selDay=t.dataset.d;render()}
   else if(a==='setToday'){S.today=selDay;touch();render()}
-  else if(a==='saveDay'){const tx=$('#dayT').value.trim();if(tx)S.days[selDay]={t:tx,show:$('#dayS').checked};else delete S.days[selDay];touch();render()}
+  else if(a==='saveDay'){const tx=$('#dayT').value.trim(),stk=[...document.querySelectorAll('[data-stkd]:checked')].map(x=>x.dataset.stkd);if(tx||stk.length)S.days[selDay]={t:tx,show:$('#dayS').checked,stk};else delete S.days[selDay];touch();render()}
   else if(a==='dir'){aDir*=-1;render()}
   else if(a==='addUtil'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:'',rank:1,giant:false,util:true,show:false});touch();render()}
   else if(a==='goAbil'){const ab=S.abil.find(x=>x.id===id);if(ab){aq=afl=alv=aty=astate=awl=abl=afx='';tab=ab.giant?'giant':'abil';openLv.add(id);render();const el=document.getElementById('ab-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}}
@@ -1226,7 +1266,10 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc))return;
+  if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
+  if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
+  if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else l.cur[d.pc]=parseInt(v)||0;touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
   if(t.id==='bkFile'){const f=t.files[0];t.value='';if(f)importBackup(f);return}
   if(t.id==='impfile'){const f=t.files[0];if(f)f.text().then(x=>{let o;try{o=JSON.parse(x);if(!o||typeof o!=='object'||!Array.isArray(o.links))throw 0}catch(e){const m=$('#bkMsg');if(m)m.textContent='File non valido.';return}ask('Sostituire TUTTI i dati, anche online, con quelli del file?').then(ok=>{if(ok){hold=false;takeImages(o);S=Object.assign(fresh(),o);touch();render()}})});return}
