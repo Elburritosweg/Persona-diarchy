@@ -372,6 +372,32 @@ nav button span{white-space:nowrap}
 .stkup .tools{align-items:center}
 .stks{left:2px;bottom:1px}.stks img,.stks i{width:16px;height:16px;font-size:9px;margin-right:-5px;border-width:1.5px}
 @media (min-width:700px){.stks{left:3px;bottom:3px}.stks img,.stks i{width:28px;height:28px;font-size:11px;margin-right:-7px;border-width:2px}}
+.rt.pw{white-space:pre-wrap}
+.rt p{margin:0 0 .55em}.rt p:last-child{margin-bottom:0}
+.rt ul,.rt ol{margin:.3em 0 .6em;padding-left:1.4em}
+.rt mark{background:#ffe27a;color:#130d1c;padding:0 3px}
+.rt .rh{font-size:1.15em}
+.hero .hw{margin:12px 0 0;max-width:60ch;font:italic 20px/1.4 var(--book)}
+.bio .about.rt.on{white-space:normal}
+.qbadge{display:inline-block;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px;padding:3px 10px;transform:skewX(-8deg);margin-right:6px}
+.qbadge.pri{background:var(--ink);color:#fff}
+.qbadge.sec{background:transparent;color:var(--mute);border:2px dashed var(--mute)}
+.q-pri{border-width:4px!important;box-shadow:8px 8px 0 var(--ink)!important;background-image:linear-gradient(135deg,color-mix(in srgb,var(--c,#e3bd55) 22%,transparent),transparent 60%)}
+.q-pri h3{font-size:1.45em}
+.q-sec{border-style:dashed!important;border-width:2px!important;box-shadow:3px 3px 0 var(--mute)!important;background-image:none}
+.q-sec h3{font-size:1.05em}
+@media (min-width:900px){.q-pri{grid-column:1/-1}}
+.qrel{margin:6px 0;font-weight:700}
+.trow{grid-template-columns:1fr 110px auto auto auto}
+.stks{left:50%;transform:translateX(-50%);bottom:2px}
+.stks img,.stks i{width:26px;height:26px;margin-right:-9px;font-size:12px;border-width:2px}
+.day:has(.stks){min-height:60px}
+@media (min-width:700px){.stks img,.stks i{width:44px;height:44px;margin-right:-15px;font-size:18px}.day:has(.stks){min-height:84px}.stkone img,.stkone i{width:48px;height:48px}}
+.agenda table{width:100%;border-collapse:collapse;font-size:15px}
+.agenda td{padding:5px 8px;border-top:1px dashed var(--line);vertical-align:top}
+.agenda code{background:var(--hi,#fff);padding:1px 6px;border:1px solid var(--line);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
+.agenda mark{background:#ffe27a;color:#130d1c;padding:0 3px}
+@media (max-width:520px){.agenda td:nth-child(3){display:none}}
 </style>
 </head>
 <body>
@@ -589,7 +615,7 @@ const lvEff=l=>l.rank+(cfg().zar?1:0);
 const okLv=x=>{if(cfg().showAll||!x.link)return true;const l=S.links.find(k=>k.id===x.link);return !l||+x.rank<=lvEff(l)};
 const abMark=a=>{if(editing||!a.link)return '';const l=S.links.find(k=>k.id===a.link);if(!l||+a.rank<=l.rank)return '';return(cfg().zar&&+a.rank===l.rank+1)?'zar':'lock'};
 const mkc=a=>({zar:'zar',lock:'locked'}[abMark(a)]||'');
-const mkt=a=>({zar:'<span class="tag zt">👁 Zar · non posseduta</span>',lock:'<span class="tag lk">🔒 non ancora posseduta</span>'}[abMark(a)]||'');
+const mkt=a=>({zar:'<span class="tag zt">👁 Zar · non posseduta</span>',lock:'<span class="tag lk">🔒 non ancora posseduta</span>'}[abMark(a)]||'')+qtag(a);
 const ICON={
  home:'<path d="M3 11l9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6"/>',
  links:'<path d="M12 20.5C5 15.5 3 12 3 8.8 3 6 5 4.2 7.5 4.2c2 0 3.500 1.200 4.500 3 1-1.800 2.500-3 4.500-3C19 4.200 21 6 21 8.800c0 3.200-2 6.700-9 11.700z"/>',
@@ -644,13 +670,27 @@ function askPin(){return new Promise(res=>{
   document.body.appendChild(o);inp.focus()})}
 function say(m){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}
 function calToday(){const [y,m]=S.today.split('-').map(Number);let yy=y,mm=m-1;const idx=(yy-START[0])*12+mm-START[1];if(idx<0){yy=START[0];mm=START[1]}else if(idx>15){yy=2025;mm=11}cal.y=yy;cal.m=mm}
+function agendaHTML(){
+  const row=(code,res,desc)=>`<tr><td><code>${code}</code></td><td>${res}</td><td>${desc}</td></tr>`;
+  return `<aside class="card agenda" style="grid-column:1/-1"><h3>📋 Promemoria comandi</h3><p class="mute">Valgono solo con “Testo formattato” acceso.</p><table>
+  ${row('**testo**','<strong>grassetto</strong>','Grassetto')}
+  ${row('*testo*  o  _testo_','<em>corsivo</em>','Corsivo')}
+  ${row('==testo==','<mark>evidenziato</mark>','Evidenziato')}
+  ${row('~~testo~~','<s>barrato</s>','Barrato')}
+  ${row('- voce  (anche * o •)','• voce','Elenco puntato, una voce per riga')}
+  ${row('1. voce','1. voce','Elenco numerato, una voce per riga')}
+  ${row('# Titolo','<strong>Titolo</strong>','Titolo (anche ## e ###)')}
+  ${row('riga vuota','¶','Nuovo paragrafo')}
+  ${row('a capo','↵','Va alla riga successiva')}
+  </table></aside>`}
 function vSettings(){
   const C=cfg();
   const sw=(k,t,d)=>`<label class="sw card"><input type="checkbox" data-cfg="${k}" ${C[k]?'checked':''}><span class="sl" aria-hidden="true"></span><span><b>${t}</b><small>${d}</small></span></label>`;
   return `<section class="hero"><p class="kicker">Solo DM</p><h2>Impostazioni</h2><p>Gli interruttori generali della campagna.</p></section><div class="grid">`+
    sw('zar','✨ Nessuno resiste a Zar','Quando è attivo, tutti i giocatori vedono un livello in più del normale (abilità e ricompense). Quelle viste grazie a Zar hanno un segno speciale.')+
    sw('showAll','👁 Mostra tutte le abilità','Rende visibili tutte le abilità segnate come “Visibili”, anche se il livello del social link non è ancora raggiunto. Sono contrassegnate come non ancora possedute.')+
-   sw('allDM','🛡️ Tutti sono DM','Quando è attivo, chiunque apra la pagina può accendere la Modalità DM senza PIN e modificare. Il salvataggio online funziona solo se le regole di Firestore lo permettono.')+`</div>`;
+   sw('allDM','🛡️ Tutti sono DM','Quando è attivo, chiunque apra la pagina può accendere la Modalità DM senza PIN e modificare. Il salvataggio online funziona solo se le regole di Firestore lo permettono.')+
+   sw('rich','✍️ Testo formattato','Permette di formattare i testi: **grassetto**, *corsivo*, ==evidenziato==, ~~barrato~~, elenchi puntati con “- ” o numerati con “1. ” e titoli con “# ”.')+agendaHTML()+`</div>`;
 }
 let calcOpen=false,calcX='',calcR='',calcAns='0';
 function calcEval(s){const t=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'');if(!t)return '';let i=0;
@@ -710,7 +750,7 @@ function lvHTML(l){
     const open=editing||l.pre||n<=lvEff(l);
     const tags=abs.map(a=>`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}" title="Vai all'abilità">⚡ ${esc(a.name)}</button>`).join('');
     if(editing)rows+=`<div class="lrow"><b>Lv ${n}</b><div><textarea aria-label="Ricompensa livello ${n}" data-k="lv" data-i="${n-1}" data-id="${l.id}" data-c="links">${esc(txt)}</textarea>${tags}</div></div>`;
-    else if(open){if(txt||tags)rows+=`<div class="lrow ${n<=l.rank?'':(!l.pre&&n<=lvEff(l)?'zar':'lock')}"><b>Lv ${n}</b><div>${(!l.pre&&n>l.rank&&n<=lvEff(l))?'<span class="tag zt">👁 Zar</span> ':''}${esc(txt)} ${tags}</div></div>`}
+    else if(open){if(txt||tags)rows+=`<div class="lrow ${n<=l.rank?'':(!l.pre&&n<=lvEff(l)?'zar':'lock')}"><b>Lv ${n}</b><div>${(!l.pre&&n>l.rank&&n<=lvEff(l))?'<span class="tag zt">👁 Zar</span> ':''}${rti(txt)} ${tags}</div></div>`}
     else rows+=`<div class="lrow lock"><b>Lv ${n}</b><div>🔒 ???</div></div>`;
   }
   return `<details class="lvs" data-lv="${l.id}" ${openLv.has(l.id)?'open':''}><summary>Cosa dà ogni livello</summary>${rows}</details>`}
@@ -728,7 +768,7 @@ function swatchHTML(l){const c=pc(l);
   return `<div class="fld"><small>Colore del personaggio</small><div class="swatches">${PAL.map((x,i)=>`<button style="--sw:${x}" data-act="swatch" data-id="${l.id}" data-col="${x}" aria-pressed="${c===x}" aria-label="Colore ${i+1}"></button>`).join('')}<input type="color" data-k="pcol" data-id="${l.id}" data-c="links" data-r="1" value="${c}" aria-label="Colore personalizzato"></div></div>`}
 function bioPlayer(l){
   const ranks=Array.from({length:10},(_,i)=>`<span class="${i<l.rank?'on':''}"></span>`).join('');
-  return `${timeTag(l)}${l.party?'<span class="tag">🎭 Party</span>':''}<div class="lvl" aria-label="Livello ${l.rank} su 10"><b>${l.rank}</b><span>/10</span></div><div class="ranks">${ranks}</div>${progHTML(l)}${l.notes?`<p class="about">${esc(l.notes)}</p>`:''}${condHTML(l)}${stkUp(l)}${lvHTML(l)}`;
+  return `${timeTag(l)}${l.party?'<span class="tag">🎭 Party</span>':''}<div class="lvl" aria-label="Livello ${l.rank} su 10"><b>${l.rank}</b><span>/10</span></div><div class="ranks">${ranks}</div>${progHTML(l)}${l.notes?rtd(l.notes,'about'):''}${condHTML(l)}${stkUp(l)}${lvHTML(l)}`;
 }
 function bioDM(l){
   const ranks=Array.from({length:10},(_,i)=>`<button aria-label="Livello ${i+1}" data-act="rank" data-id="${l.id}" data-n="${i+1}" class="${i<l.rank?'on':''}"></button>`).join('');
@@ -787,24 +827,49 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('error',e=>{const m=e.target;if(m.tagName==='IMG'&&m.closest('.roster')){m.replaceWith(((m.parentNode.title||'?').trim().charAt(0)||'?').toUpperCase());return}if(m.classList&&m.classList.contains('art')){const d=document.createElement('div');d.className='noart';d.textContent='?';m.replaceWith(d)}},true);
 
 function placesOf(q){return (q.places||'').split(',').map(s=>s.trim()).filter(Boolean)}
+let qq='';
+const inl=t=>t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,'$1<em>$2</em>').replace(/(^|\W)_(?!\s)(.+?)_(?=\W|$)/g,'$1<em>$2</em>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/~~(.+?)~~/g,'<s>$1</s>');
+function md(src){
+  const lines=esc(src).split('\n');let out='',list=null,para=[];
+  const flush=()=>{if(para.length){out+='<p>'+para.join('<br>')+'</p>';para=[]}};
+  const close=()=>{if(list){out+='</'+list+'>';list=null}};
+  for(const raw of lines){
+    const m=raw.match(/^\s*([-*•])\s+(.*)$/),n=raw.match(/^\s*\d+[.)]\s+(.*)$/),h=raw.match(/^(#{1,3})\s+(.*)$/);
+    if(m||n){flush();const t=m?'ul':'ol';if(list!==t){close();out+='<'+t+'>';list=t}out+='<li>'+inl((m||n)[m?2:1])+'</li>'}
+    else if(h){flush();close();out+='<p class="rh"><strong>'+inl(h[2])+'</strong></p>'}
+    else if(!raw.trim()){flush();close()}
+    else{close();para.push(inl(raw))}
+  }
+  flush();close();return out}
+const rtd=(t,c)=>`<div class="rt ${cfg().rich?'on':'pw'}${c?' '+c:''}">${cfg().rich?md(t||''):esc(t||'')}</div>`;
+const rti=t=>cfg().rich?inl(esc(t||'')):esc(t||'');
+const qBadge=q=>q.type==='primaria'?'<span class="qbadge pri">★ Primaria</span>':'<span class="qbadge sec">Secondaria</span>';
+const qtag=a=>{const q=S.quests.find(x=>x.rewAb===a.id&&(editing||x.show));return q?`<span class="tag">🎯 ${esc(q.title)}</span>`:''};
+const qRel=q=>{const VQ=vis(S.quests),pv=q.prev&&VQ.find(x=>x.id===q.prev),nx=VQ.filter(x=>x.prev===q.id);
+  return (pv?`<div class="qrel">↪ Continuazione di: <button class="tag btn-tag" data-act="goQ" data-id="${pv.id}">${esc(pv.title)}</button></div>`:'')+(nx.length?`<div class="qrel">➜ Prosegue in: ${nx.map(x=>`<button class="tag btn-tag" data-act="goQ" data-id="${x.id}">${esc(x.title)}</button>`).join(' ')}</div>`:'')};
+const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb);if(!a)return '';const vs=vis(S.abil).some(x=>x.id===a.id);
+  return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${vs?`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}">⚡ ${esc(a.name)}</button> <span class="mute">${esc(linkName(a.link))} · Liv. ${a.rank}</span>`:'<span class="mute">🔒 Un’abilità ancora da scoprire</span>'}</div>`};
 function vQuests(){
   const all=vis(S.quests);
   const places=[...new Set(all.flatMap(placesOf))].sort();
-  let items=all.filter(q=>(qFilter==='all'||q.type===qFilter)&&(!qPlace||placesOf(q).includes(qPlace)));
+  let items=all.filter(q=>(qFilter==='all'||q.type===qFilter)&&(!qPlace||placesOf(q).includes(qPlace))&&(!qq||fold(q.title).includes(fold(qq.trim()))));
   let h='<div class="tools">'+(editing?'<button class="btn" data-act="addQuest">+ Nuova quest</button>':'')+
-   `<select id="qf" aria-label="Tipo"><option value="all">Tutte</option><option value="primaria" ${qFilter==='primaria'?'selected':''}>Primarie</option><option value="secondaria" ${qFilter==='secondaria'?'selected':''}>Secondarie</option></select>
+   `<input type="search" id="qs" placeholder="Cerca quest per nome" value="${esc(qq)}" aria-label="Cerca quest" style="flex:1;min-width:160px"><select id="qf" aria-label="Tipo"><option value="all">Tutte</option><option value="primaria" ${qFilter==='primaria'?'selected':''}>Primarie</option><option value="secondaria" ${qFilter==='secondaria'?'selected':''}>Secondarie</option></select>
    <select id="qp" aria-label="Luogo"><option value="">Tutti i luoghi</option>${places.map(p=>`<option ${qPlace===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>`;
   if(!items.length)return h+'<p class="empty-msg">Nessuna quest da mostrare.</p>';
   items.sort((a,b)=>(a.type===b.type?0:a.type==='primaria'?-1:1));
   return h+'<div class="grid">'+items.map(q=>{
-    if(!editing)return `<article class="card"><span class="tag ${q.type==='primaria'?'r':''}">${esc(q.type)}</span><span class="tag">${esc(q.status)}</span><h3>${esc(q.title)}</h3><p>${esc(q.desc)}</p>${(q.rew||'').trim()?`<div class="cond"><b>🎁 Ricompense</b><span style="white-space:pre-wrap">${esc(q.rew)}</span></div>`:''}${placesOf(q).map(placeTag).join('')}</article>`;
+    if(!editing)return `<article class="card q-${q.type==='primaria'?'pri':'sec'}" id="q-${q.id}">${qBadge(q)}<span class="tag">${esc(q.status)}</span><h3>${esc(q.title)}</h3>${qRel(q)}${rtd(q.desc)}${(q.rew||'').trim()?`<div class="cond"><b>🎁 Ricompense</b>${rtd(q.rew)}</div>`:''}${rewAbHTML(q)}${placesOf(q).map(placeTag).join('')}</article>`;
     const sel=(k,opts)=>`<select data-k="${k}" data-id="${q.id}" data-c="quests" data-r="1">${opts.map(o=>`<option ${q[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
-    return `<article class="card ${q.show?'':'hid'}">
+    return `<article class="card q-${q.type==='primaria'?'pri':'sec'} ${q.show?'':'hid'}" id="q-${q.id}">${qBadge(q)}
       <div class="fld"><small>Titolo</small><input data-k="title" data-id="${q.id}" data-c="quests" value="${esc(q.title)}"></div>
       <div class="fld"><small>Tipo</small>${sel('type',['primaria','secondaria'])}</div>
       <div class="fld"><small>Stato</small>${sel('status',['attiva','completata','fallita','sospesa'])}</div>
+      <div class="fld"><small>Continuazione di (quest già esistente)</small><select data-k="prev" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.quests.filter(x=>x.id!==q.id).map(x=>`<option value="${x.id}" ${q.prev===x.id?'selected':''}>${esc(x.title||'Senza titolo')}</option>`).join('')}</select></div>
       <div class="fld"><small>Descrizione</small><textarea data-k="desc" data-id="${q.id}" data-c="quests">${esc(q.desc)}</textarea></div>
       <div class="fld"><small>Luoghi (separati da virgola)</small><input data-k="places" data-id="${q.id}" data-c="quests" value="${esc(q.places)}"></div>
+      <div class="fld"><small>Ricompensa: abilità (sempre legata a un social link)</small><select data-k="rewAb" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.abil.filter(a=>a.link).map(a=>`<option value="${a.id}" ${q.rewAb===a.id?'selected':''}>${esc(a.name)} · ${esc(linkName(a.link))} Liv. ${a.rank}</option>`).join('')}</select>
+        <div class="tools"><select id="nqLink" aria-label="Social link della nuova abilità">${S.links.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="newQAb" data-id="${q.id}">+ Crea abilità ricompensa</button></div></div>
       <div class="fld"><small>Ricompense possibili (nota, visibile ai giocatori se compilata)</small><textarea data-k="rew" data-id="${q.id}" data-c="quests">${esc(q.rew||'')}</textarea></div>
       ${eyeRow(q)}<button class="btn" data-act="del" data-c="quests" data-id="${q.id}">Elimina</button></article>`}).join('')+'</div>';
 }
@@ -827,7 +892,7 @@ function vCal(){
       <div class="fld"><small>Sticker (membri del party)</small><div class="stkpick" id="dayStk">${S.links.filter(l=>l.party).map(l=>`<label class="stkopt"><input type="checkbox" data-stkd="${l.id}" ${(e.stk||[]).includes(l.id)?'checked':''}>${stkHTML(l)}<span>${esc(l.name||l.arc)}</span></label>`).join('')||'<span class="mute">Nessun membro del party: spunta “Membro del party” in un social link.</span>'}</div></div>
       <label class="row"><input type="checkbox" id="dayS" ${e.show?'checked':''}> Visibile ai giocatori</label>
       <div class="tools"><button class="btn red" data-act="setToday">Imposta come oggi</button><button class="btn" data-act="saveDay">Salva giorno</button></div></div>`;
-    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3><p>${e.show&&e.t?esc(e.t):'<span class="mute">Nessun evento noto.</span>'}</p>${e.show?stkRow(e.stk):''}</div>`;
+    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>${e.show&&e.t?rtd(e.t):'<p><span class="mute">Nessun evento noto.</span></p>'}${e.show?stkRow(e.stk):''}</div>`;
   }
   const t=S.today;h+=`<div class="tools"><button class="btn" data-act="goToday">📍 Vai a oggi</button></div><p class="mute">Oggi in campagna: <b>${+t.slice(8)} ${MESI[+t.slice(5,7)-1]} ${t.slice(0,4)}</b></p>`;
   return h;
@@ -838,7 +903,7 @@ function linkName(id){const l=S.links.find(x=>x.id===id);return l?(l.name||l.arc
 const lcol=id=>{const l=S.links.find(k=>k.id===id);return l?`style="--lc:${pc(l)};--lon:${textOn(pc(l))}"`:''};
 function abilCards(list,big,cmp){const det=big||cmp;
   return '<div class="grid" style="align-items:start">'+list.map(a=>{
-    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary>${esc(a.name)} <span class="tag">Liv. ${a.rank}</span>${mkt(a)}</summary><span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}<p>${esc(a.desc)}</p></details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}<p>${esc(a.desc)}</p></article>`;
+    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary>${esc(a.name)} <span class="tag">Liv. ${a.rank}</span>${mkt(a)}</summary><span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
     const opts='<option value="">— nessuno —</option>'+S.links.map(l=>`<option value="${l.id}" ${a.link===l.id?'selected':''}>${esc(l.name||l.arc)}</option>`).join('');
     return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'}">${det?`<summary>${esc(a.name||'Senza nome')} <span class="tag">Liv. ${a.rank}</span></summary>`:''}
       <div class="fld"><small>Nome abilità</small><input data-k="name" data-id="${a.id}" data-c="abil" value="${esc(a.name)}"></div>
@@ -855,8 +920,8 @@ function wbOk(text,wl,bl,mode){const t=fold(text),W=terms(wl),B=terms(bl);
   if(W.length&&!(mode==='all'?W.every(w=>t.includes(w)):W.some(w=>t.includes(w))))return false;
   if(B.length&&B.some(b=>t.includes(b)))return false;return true}
 const portrait=l=>{const s=imgSrc(l);return s?`<img class="portrait" src="${esc(s)}" alt="Ritratto di ${esc(l.name||'personaggio')}" loading="lazy">`:''};
-const condHTML=l=>(l.cond||'').trim()?`<div class="cond"><b>🔑 Condizioni di accesso</b><span style="white-space:pre-wrap">${esc(l.cond)}</span></div>`:'';
-function tipHTML(){const tips=((S.home||{}).tipsText||'').split('\n').map(s=>s.trim()).filter(Boolean);if(!tips.length)return '';return `<div class="tip"><b>💡 Consiglio</b><span>${esc(tips[Math.floor(tipSeed*tips.length)])}</span><button class="btn" data-act="newTip" aria-label="Altro consiglio">↻</button></div>`}
+const condHTML=l=>(l.cond||'').trim()?`<div class="cond"><b>🔑 Condizioni di accesso</b>${rtd(l.cond)}</div>`:'';
+function tipHTML(){const tips=((S.home||{}).tipsText||'').split('\n').map(s=>s.trim()).filter(Boolean);if(!tips.length)return '';return `<div class="tip"><b>💡 Consiglio</b><span>${rti(tips[Math.floor(tipSeed*tips.length)])}</span><button class="btn" data-act="newTip" aria-label="Altro consiglio">↻</button></div>`}
 async function shrink(file,max){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const ty=file.type==='image/png'?'image/png':'image/jpeg';c.toBlob(b=>res(b?new File([b],file.name,{type:ty}):file),ty,.88)};im.onerror=()=>res(file);im.src=u})}
 /* Le immagini dei personaggi stanno in documenti separati: campaign/img_... (il documento principale ha un limite di 1 MB) */
 const imgCache=new Map(),imgBusy=new Set();
@@ -1025,12 +1090,12 @@ function vHome(){
 <div class="grid">${rules.map(r=>`<article class="card"><div class="fld"><small>Titolo</small><input data-rl="${r.id}" data-k="title" value="${esc(r.title)}"></div><div class="fld"><small>Testo</small><textarea data-rl="${r.id}" data-k="text">${esc(r.text)}</textarea></div><div class="tools"><button class="btn" data-act="ruleMv" data-id="${r.id}" data-d="-1" aria-label="Sposta su">↑</button><button class="btn" data-act="ruleMv" data-id="${r.id}" data-d="1" aria-label="Sposta giù">↓</button><button class="btn" data-act="delRule" data-id="${r.id}">Elimina</button></div></article>`).join('')}</div>`;
   }
   const hasRecap=(H.recap||'').trim();
-  return `<section class="hero"><h2>${esc(H.title||'Benvenuti, avventurieri')}</h2>${H.welcome?`<p>${esc(H.welcome)}</p>`:''}${tipHTML()}</section>
+  return `<section class="hero"><h2>${esc(H.title||'Benvenuti, avventurieri')}</h2>${H.welcome?rtd(H.welcome,'hw'):''}${tipHTML()}</section>
 ${quickHTML()}
-<section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?`<p>${esc(H.recap)}</p>`:'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
-<h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3><p style="white-space:pre-wrap">${esc(r.text)}</p></article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
+<section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
+<h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur});delete c.party;c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1049,7 +1114,7 @@ function vPlaces(){
   let h='<div class="tools">'+(editing?'<button class="btn red" data-act="newPlace">+ Nuovo luogo</button><button class="btn" data-act="impPlaces">Aggiungi i luoghi delle quest</button>':'')+'</div>';
   if(!list.length)return h+'<p class="empty-msg">Nessun luogo ancora scoperto.</p>';
   return h+'<div class="grid">'+list.map(pl=>{const qs=vis(S.quests).filter(q=>placesOf(q).some(n=>n.toLowerCase()===pl.name.toLowerCase()));
-    return `<article class="card ${pl.show?'':'hid'}"><h3>${esc(pl.name||'Senza nome')}</h3><p>${esc(pl.desc)}</p>${(pl.img||tmpImg[pl.id])?'<span class="tag">🗺️ mappa</span>':''}${qs.map(q=>`<span class="tag">${esc(q.title)}</span>`).join('')}<div class="tools"><button class="btn red" data-act="openPlace" data-id="${pl.id}">Apri</button></div></article>`}).join('')+'</div>';
+    return `<article class="card ${pl.show?'':'hid'}"><h3>${esc(pl.name||'Senza nome')}</h3>${rtd(pl.desc)}${(pl.img||tmpImg[pl.id])?'<span class="tag">🗺️ mappa</span>':''}${qs.map(q=>`<span class="tag">${esc(q.title)}</span>`).join('')}<div class="tools"><button class="btn red" data-act="openPlace" data-id="${pl.id}">Apri</button></div></article>`}).join('')+'</div>';
 }
 let shape='line',mfull=false,redraw=null,lpt='',lastTab=null;
 const STATS=[['for','Forza'],['des','Destrezza'],['cos','Costituzione'],['int','Intelligenza'],['sag','Saggezza'],['car','Carisma']];
@@ -1088,7 +1153,7 @@ function curBox(l){const C=l.cur||{};return `<div class="curbox"><h4>Stats attua
 function vParty(){
   const mem=S.links.filter(l=>l.party),T=(S.party&&S.party.tot)||{},B=(S.party&&S.party.bonus)||{};
   let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Party</h2><p>Questa sezione la vedi solo tu.</p></section>`;
-  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div>`;
+  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div><div class="card" style="margin-top:14px"><h3>Note del party</h3><div class="fld"><textarea data-pgn="1" style="min-height:90px" aria-label="Note del party">${esc((S.party&&S.party.notes)||'')}</textarea></div></div>`;
   if(!mem.length)return h+'<p class="empty-msg">Nessun membro del party. Spunta “Membro del party” in un social link.</p>';
   return h+'<div class="grid" style="margin-top:14px">'+mem.map(l=>{const c=pc(l);
     return `<article class="card" style="border-left:8px solid ${c}">${portrait(l)}<span class="tag" style="background:${c};color:${textOn(c)}">🎭 ${esc(l.arc)}</span><h3>${esc(l.name||'???')}</h3>`+
@@ -1099,14 +1164,14 @@ function placeDetail(p){
   const dm=editing,w=p.w||1000,h0=p.h||700,src=safeSrc(tmpImg[p.id]||p.img);
   const tb=(k,l)=>`<button class="btn ${tool===k?'red':''}" data-act="tool" data-t="${k}" aria-pressed="${tool===k}">${l}</button>`;
   const sb=(k,l)=>`<button class="btn ${shape===k?'red':''}" data-act="shape" data-s="${k}" aria-pressed="${shape===k}">${l}</button>`;
-  let h=`<div class="tools"><button class="btn" data-act="backPlaces">← Luoghi</button></div><h2 style="font-size:30px">${esc(p.name||'Senza nome')}</h2><p>${esc(p.desc)}</p>`;
+  let h=`<div class="tools"><button class="btn" data-act="backPlaces">← Luoghi</button></div><h2 style="font-size:30px">${esc(p.name||'Senza nome')}</h2>${rtd(p.desc)}`;
   h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}"><div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
 <div class="tools ${tool==='measure'?'':'hide'}" id="shapeRow"><span class="mute">Forma:</span>${sb('line','Linea')}${sb('circle','Cerchio')}${sb('square','Quadrato')}${sb('cone','Cono')}${sb('rect','Rettangolo')}</div>
 <div class="mapscroll"><div class="mapwrap" style="width:${zoom}%;aspect-ratio:${w}/${h0};${src?'':'background:#e8dfc8'}">${src?`<img id="mapimg" src="${esc(src)}" alt="Mappa di ${esc(p.name)}">`:''}<svg id="mapsvg" viewBox="0 0 ${w} ${h0}"></svg></div></div><div class="mute" id="mapMsg" role="status">${toolMsg()}</div></div>`;
   const vt=(p.tok||[]).filter(t=>dm||t.show);
   if(!dm)return h+(vt.length?'<p>'+vt.map(t=>{const c=tcol(t);return `<span class="tag" style="background:${c};color:${textOn(c)}">${esc(tname(t))}</span>`}).join('')+'</p>':'');
   const members=S.links.filter(l=>l.party);
-  const tokRows=(p.tok||[]).map(t=>{const pm=!!tlink(t);return `<div class="trow"><span><input type="color" data-pl="${p.id}" data-tk="${t.id}" data-k="color" value="${tcol(t)}" ${pm?'disabled title="Segue il colore del party"':''} aria-label="Colore token"><input data-pl="${p.id}" data-tk="${t.id}" data-k="name" value="${esc(tname(t))}" ${pm?'disabled':''} aria-label="Nome token"></span><select data-pl="${p.id}" data-tk="${t.id}" data-k="kind" ${pm?'disabled':''} aria-label="Tipo">${Object.keys(KN).map(k=>`<option value="${k}" ${t.kind===k?'selected':''}>${KN[k]}</option>`).join('')}</select><label class="row"><input type="checkbox" data-pl="${p.id}" data-tk="${t.id}" data-k="show" ${t.show?'checked':''}> Visibile</label><button class="btn" data-act="delTok" data-pl="${p.id}" data-tk="${t.id}" aria-label="Elimina token">✕</button></div>`}).join('');
+  const tokRows=(p.tok||[]).map(t=>{const pm=!!tlink(t);return `<div class="trow"><span><input type="color" data-pl="${p.id}" data-tk="${t.id}" data-k="color" value="${tcol(t)}" ${pm?'disabled title="Segue il colore del party"':''} aria-label="Colore token"><input data-pl="${p.id}" data-tk="${t.id}" data-k="name" value="${esc(tname(t))}" ${pm?'disabled':''} aria-label="Nome token"></span><select data-pl="${p.id}" data-tk="${t.id}" data-k="kind" ${pm?'disabled':''} aria-label="Tipo">${Object.keys(KN).map(k=>`<option value="${k}" ${t.kind===k?'selected':''}>${KN[k]}</option>`).join('')}</select><label class="row"><input type="checkbox" data-pl="${p.id}" data-tk="${t.id}" data-k="show" ${t.show?'checked':''}> Visibile</label>${pm?`<label class="row"><input type="checkbox" data-pl="${p.id}" data-tk="${t.id}" data-k="stk" ${t.stk?'checked':''}> Usa sticker</label>`:''}<button class="btn" data-act="delTok" data-pl="${p.id}" data-tk="${t.id}" aria-label="Elimina token">✕</button></div>`}).join('');
   const cols=[['#130d1c','Nero'],['#0e7c86','Verde acqua'],['#f0b13d','Ambra'],['#b4325a','Magenta'],['#ffffff','Bianco']];
   h+=`<div class="card" style="margin-top:14px"><h3>Impostazioni del luogo</h3>
    <div class="fld"><small>Nome (uguale a quello scritto nelle quest)</small><input data-k="name" data-id="${p.id}" data-c="places" data-r="1" value="${esc(p.name)}"></div>
@@ -1146,8 +1211,8 @@ function ovHTML(p){
   if(!safeSrc(tmpImg[p.id]||p.img))s+=`<rect width="${w}" height="${h}" fill="#e8dfc8"/>`;
   if(p.grid)s+=`<defs><pattern id="gpat" width="${gp}" height="${gp}" patternUnits="userSpaceOnUse"><path d="M${gp} 0H0V${gp}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#gpat)"/>`;
   (((editing||p.sd)?(p.dr||[]):[]).concat(cur?[cur]:[])).forEach(d=>{s+=`<polyline points="${d.p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${esc(d.c)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`});
-  (p.tok||[]).filter(t=>editing||t.show).forEach(t=>{const c=tcol(t),nm=tname(t);
-    s+=`<g class="tk" data-id="${t.id}" transform="translate(${t.x},${t.y})" opacity="${t.show?1:.55}" style="cursor:${editing&&tool==='move'?'grab':'default'}"><circle r="${r}" fill="${c}" stroke="#fff" stroke-width="${sw}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/><text text-anchor="middle" dy=".35em" font-size="${r*.72}" font-weight="700" fill="${textOn(c)}" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.slice(0,2).toUpperCase())}</text><text y="${r*1.65}" text-anchor="middle" font-size="${r*.5}" font-weight="700" fill="#130d1c" stroke="#fff" stroke-width="${sw*1.2}" paint-order="stroke" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text></g>`});
+  (p.tok||[]).filter(t=>editing||t.show).forEach(t=>{const c=tcol(t),nm=tname(t),si=(t.stk&&t.pm)?stkSrc(t.pm):'';
+    s+=`<g class="tk" data-id="${t.id}" transform="translate(${t.x},${t.y})" opacity="${t.show?1:.55}" style="cursor:${editing&&tool==='move'?'grab':'default'}">${si?`<defs><clipPath id="cp${t.id}"><circle r="${r}"/></clipPath></defs><circle r="${r}" fill="${c}"/><image href="${si}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${t.id})"/><circle r="${r}" fill="none" stroke="${c}" stroke-width="${sw*2}"/>`:`<circle r="${r}" fill="${c}" stroke="#fff" stroke-width="${sw}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/>`}${si?'':`<text text-anchor="middle" dy=".35em" font-size="${r*.72}" font-weight="700" fill="${textOn(c)}" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.slice(0,2).toUpperCase())}</text>`}<text y="${r*1.65}" text-anchor="middle" font-size="${r*.5}" font-weight="700" fill="#130d1c" stroke="#fff" stroke-width="${sw*1.2}" paint-order="stroke" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text></g>`});
   if(meas)s+=measSVG(p,meas,gp,sw);
   return s;
 }
@@ -1182,7 +1247,7 @@ async function upMap(file,p){
   if(as){try{const r=await as.upload(file);p.img=r.url;p.aid=r.id;delete tmpImg[p.id];touch();render();return}catch(e){msg('Caricamento non riuscito: '+(e.message||e))}}
   tmpImg[p.id]=url;render();msg('Immagine solo temporanea su questo dispositivo: per salvarla serve il caricamento da editor, oppure usa un indirizzo immagine.')
 }
-document.addEventListener('input',e=>{const SV={ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%'}});
+document.addEventListener('input',e=>{const SV={qs:v=>qq=v,ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%'}});
 /* ---------- render ---------- */
 function themeStage(){
   const b=document.body.style,st=tab==='links'&&$('#stage');
@@ -1202,7 +1267,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1253,6 +1318,8 @@ document.addEventListener('click',e=>{
   else if(a==='shape'){setShape(t.dataset.s)}
   else if(a==='full'){toggleFull()}
   else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||{v:0,m:5};s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
+  else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
+  else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
   else if(a==='kcReset'){delete S.kc;touch();render()}
   else if(a==='addTok'){const p=find('places',curPlace),k=t.dataset.kind;(p.tok=p.tok||[]).push({id:uid(),name:KN[k],kind:k,x:Math.round((p.w||1000)/2),y:Math.round((p.h||700)/2),show:false});touch();render()}
@@ -1266,8 +1333,10 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
+  if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
+  if(d.pgn){S.party=S.party||{};S.party.notes=t.value;touch();return}
   if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
   if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else l.cur[d.pc]=parseInt(v)||0;touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
