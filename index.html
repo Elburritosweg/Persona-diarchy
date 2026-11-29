@@ -398,6 +398,64 @@ nav button span{white-space:nowrap}
 .agenda code{background:var(--hi,#fff);padding:1px 6px;border:1px solid var(--line);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
 .agenda mark{background:#ffe27a;color:#130d1c;padding:0 3px}
 @media (max-width:520px){.agenda td:nth-child(3){display:none}}
+/* ===== Quest: primarie e secondarie distinte a colpo d'occhio ===== */
+.q-pri,.q-sec{position:relative;overflow:hidden;grid-column:auto!important;border-width:3px!important}
+.q-pri h3,.q-sec h3{font-size:1.2em}
+.q-pri{--qc:#d9953a;border-style:solid!important;border-color:var(--qc)!important;border-top-width:12px!important;box-shadow:6px 6px 0 color-mix(in srgb,var(--qc) 70%,#130d1c)!important;
+  background-color:color-mix(in srgb,var(--qc) 14%,var(--paper))!important;
+  background-image:repeating-conic-gradient(from 0deg at 100% 0,color-mix(in srgb,var(--qc) 22%,transparent) 0 6deg,transparent 6deg 14deg)!important}
+.q-pri::after{content:"★";position:absolute;right:12px;top:6px;font-size:58px;line-height:1;color:var(--qc);opacity:.35;pointer-events:none}
+.q-pri h3{color:color-mix(in srgb,var(--qc) 45%,#130d1c)}
+.q-sec{--qc:#4a9db0;border-style:dashed!important;border-color:var(--qc)!important;border-left-width:12px!important;border-left-style:solid!important;box-shadow:4px 4px 0 color-mix(in srgb,var(--qc) 55%,transparent)!important;
+  background-color:color-mix(in srgb,var(--qc) 10%,var(--paper))!important;
+  background-image:radial-gradient(color-mix(in srgb,var(--qc) 30%,transparent) 1.6px,transparent 2px)!important;background-size:12px 12px!important}
+.q-sec::after{content:"◆";position:absolute;right:14px;top:8px;font-size:44px;line-height:1;color:var(--qc);opacity:.3;pointer-events:none}
+.q-sec h3{color:color-mix(in srgb,var(--qc) 55%,#130d1c)}
+.qbadge.pri{background:var(--qc,#d9953a);color:#130d1c;border:2px solid #130d1c}
+.qbadge.sec{background:transparent;color:color-mix(in srgb,var(--qc,#4a9db0) 60%,#130d1c);border:2px dashed var(--qc,#4a9db0)}
+/* ===== Calendario: sticker grandi che scalano con la cella ===== */
+.day{container-type:inline-size;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.stks{left:0;right:0;transform:none;bottom:2px;justify-content:center;pointer-events:none}
+.stks img,.stks i{margin-right:0;border-width:2px}
+.stks.n1 img,.stks.n1 i{width:74cqw;height:74cqw;font-size:36cqw}
+.stks.n2 img,.stks.n2 i{width:54cqw;height:54cqw;font-size:26cqw;margin-right:-8cqw}
+.stks.n3 img,.stks.n3 i,.stks.n4 img,.stks.n4 i{width:44cqw;height:44cqw;font-size:20cqw;margin-right:-12cqw}
+.stks .more{width:30cqw;height:30cqw;font-size:14cqw;margin-right:0}
+.day:has(.stks){min-height:68px}
+@media (min-width:700px){.day:has(.stks){min-height:96px}.stkone img,.stkone i{width:64px;height:64px}}
+@supports not (width:1cqw){.stks.n1 img,.stks.n1 i{width:34px;height:34px}.stks.n2 img,.stks.n2 i,.stks.n3 img,.stks.n3 i{width:26px;height:26px}}
+.day:has(.stks){aspect-ratio:auto;min-height:74px}
+@media (min-width:700px){.day:has(.stks){min-height:0;aspect-ratio:1}}
+.stks.n1 img,.stks.n1 i{width:80cqw;height:80cqw;font-size:38cqw}
+.stks.n2 img,.stks.n2 i{width:56cqw;height:56cqw;font-size:28cqw;margin-right:-12cqw}
+.stks.n3 img,.stks.n3 i{width:46cqw;height:46cqw;font-size:22cqw;margin-right:-19cqw}
+.stks.n4 img,.stks.n4 i{width:38cqw;height:38cqw;font-size:18cqw;margin-right:-14cqw}
+.stks .more{width:24cqw;height:24cqw;font-size:12cqw;margin-left:-4cqw;margin-right:0}
+.stks img:last-child,.stks i:last-child{margin-right:0}
+@media (max-width:699px){
+.day:has(.stks){min-height:80px}
+.stks.n1 img,.stks.n1 i{width:98cqw;height:98cqw;font-size:46cqw}
+.stks.n2 img,.stks.n2 i{width:66cqw;height:66cqw;font-size:32cqw;margin-right:-32cqw}
+.stks.n3 img,.stks.n3 i{width:54cqw;height:54cqw;font-size:26cqw;margin-right:-30cqw}
+.stks.n4 img,.stks.n4 i{width:46cqw;height:46cqw;font-size:22cqw;margin-right:-26cqw}
+.stks .more{width:30cqw;height:30cqw;font-size:15cqw;margin-left:-4cqw}
+}
+.stks img,.stks i{height:auto!important;aspect-ratio:1/1}
+.stks.n1 img,.stks.n1 i{width:88%!important}
+.stks.n2 img,.stks.n2 i{width:58%!important;margin-right:-16%!important}
+.stks.n3 img,.stks.n3 i{width:46%!important;margin-right:-19%!important}
+.stks.n4 img,.stks.n4 i{width:38%!important;margin-right:-14%!important}
+.stks .more{width:26%!important;margin-left:-4%!important;margin-right:0!important}
+.stks img:last-child,.stks i:last-child{margin-right:0!important}
+@media (max-width:699px){
+.stks.n1 img,.stks.n1 i{width:96%!important}
+.stks.n2 img,.stks.n2 i{width:64%!important;margin-right:-28%!important}
+.stks.n3 img,.stks.n3 i{width:52%!important;margin-right:-26%!important}
+.stks.n4 img,.stks.n4 i{width:44%!important;margin-right:-22%!important}
+}
+.stks img,.stks i{box-sizing:border-box}
+.day:has(.stks){display:flex;align-items:flex-start;justify-content:flex-start;padding-top:4px;overflow:hidden}
+.day:has(.stks) .stks{left:0;right:0;width:auto}
 </style>
 </head>
 <body>
@@ -843,7 +901,7 @@ function md(src){
   flush();close();return out}
 const rtd=(t,c)=>`<div class="rt ${cfg().rich?'on':'pw'}${c?' '+c:''}">${cfg().rich?md(t||''):esc(t||'')}</div>`;
 const rti=t=>cfg().rich?inl(esc(t||'')):esc(t||'');
-const qBadge=q=>q.type==='primaria'?'<span class="qbadge pri">★ Primaria</span>':'<span class="qbadge sec">Secondaria</span>';
+const qBadge=q=>q.type==='primaria'?'<span class="qbadge pri">★ Primaria</span>':'<span class="qbadge sec">◆ Secondaria</span>';
 const qtag=a=>{const q=S.quests.find(x=>x.rewAb===a.id&&(editing||x.show));return q?`<span class="tag">🎯 ${esc(q.title)}</span>`:''};
 const qRel=q=>{const VQ=vis(S.quests),pv=q.prev&&VQ.find(x=>x.id===q.prev),nx=VQ.filter(x=>x.prev===q.id);
   return (pv?`<div class="qrel">↪ Continuazione di: <button class="tag btn-tag" data-act="goQ" data-id="${pv.id}">${esc(pv.title)}</button></div>`:'')+(nx.length?`<div class="qrel">➜ Prosegue in: ${nx.map(x=>`<button class="tag btn-tag" data-act="goQ" data-id="${x.id}">${esc(x.title)}</button>`).join(' ')}</div>`:'')};
@@ -929,7 +987,7 @@ const isData=d=>typeof d==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-
 const stkBusy=new Set();
 function stkSrc(lid){const k='img_stk_'+lid;if(imgCache.has(k))return imgCache.get(k);if(fb&&!stkBusy.has(k)){stkBusy.add(k);fb.getImg(k).then(d=>{if(isData(d)){imgCache.set(k,d);refresh()}}).catch(()=>stkBusy.delete(k))}return ''}
 const stkHTML=l=>{const s=stkSrc(l.id);return s?`<img src="${esc(s)}" alt="${esc(l.name||'sticker')}">`:`<i style="background:${pc(l)};color:${textOn(pc(l))}">${esc((l.name||'?').slice(0,1).toUpperCase())}</i>`};
-const stkCells=ids=>{const ls=(ids||[]).map(id=>S.links.find(l=>l.id===id&&l.party)).filter(Boolean);if(!ls.length)return '';return '<span class="stks">'+ls.slice(0,3).map(stkHTML).join('')+(ls.length>3?`<i class="more">+${ls.length-3}</i>`:'')+'</span>'};
+const stkCells=ids=>{const ls=(ids||[]).map(id=>S.links.find(l=>l.id===id&&l.party)).filter(Boolean);if(!ls.length)return '';return '<span class="stks n'+Math.min(ls.length,4)+'">'+ls.slice(0,3).map(stkHTML).join('')+(ls.length>3?`<i class="more">+${ls.length-3}</i>`:'')+'</span>'};
 const stkRow=ids=>{const ls=(ids||[]).map(id=>S.links.find(l=>l.id===id&&l.party)).filter(Boolean);return ls.length?`<div class="stkrow">${ls.map(l=>`<span class="stkone">${stkHTML(l)}<b>${esc(l.name||l.arc)}</b></span>`).join('')}</div>`:''};
 const stkUp=l=>l.party?`<div class="fld stkup"><small>Sticker per il calendario (lo possono caricare anche i giocatori)</small><div class="tools"><span class="stkone">${stkHTML(l)}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-stk="${l.id}" aria-label="Carica sticker"></div></div>`:'';
 async function packSmall(file,max){const u=URL.createObjectURL(file),im=new Image();const ok=await new Promise(r=>{im.onload=()=>r(true);im.onerror=()=>r(false);im.src=u});if(!ok){URL.revokeObjectURL(u);return null}
