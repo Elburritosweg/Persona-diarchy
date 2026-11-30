@@ -466,6 +466,15 @@ html[data-theme=dark] .sw .sl{background:#4a4060}
 html[data-theme=dark] .q-pri h3,html[data-theme=dark] .q-sec h3{color:color-mix(in srgb,var(--qc) 50%,#fff)}
 html[data-theme=dark] .qbadge.sec{color:color-mix(in srgb,var(--qc,#4a9db0) 50%,#fff)}
 html[data-theme=dark] ::placeholder{color:#9a90b0;opacity:1}
+/* quest nel tema scuro: titoli quasi bianchi, sfondi piu' scuri, con riserva per browser senza color-mix */
+html[data-theme=dark] .q-pri h3{color:#ffe9c9!important;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html[data-theme=dark] .q-sec h3{color:#e2f5f9!important;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html[data-theme=dark] .q-pri{background-color:#2c2430!important;background-image:repeating-conic-gradient(from 0deg at 100% 0,rgba(217,149,58,.13) 0 6deg,transparent 6deg 14deg)!important}
+html[data-theme=dark] .q-sec{background-color:#232634!important;background-image:radial-gradient(rgba(74,157,176,.22) 1.6px,transparent 2px)!important}
+html[data-theme=dark] .q-pri .qbadge.pri{background:#e0a24a;color:#130d1c}
+html[data-theme=dark] .qbadge.sec{color:#c4e8ef;border-color:#6bb7c8}
+html[data-theme=dark] .q-pri .rt,html[data-theme=dark] .q-sec .rt,html[data-theme=dark] .q-pri p,html[data-theme=dark] .q-sec p{color:#ece8f4}
+html[data-theme=dark] .q-pri .qrel,html[data-theme=dark] .q-sec .qrel{color:#f3effa}
 </style>
 </head>
 <body>
