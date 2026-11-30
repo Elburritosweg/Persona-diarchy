@@ -463,6 +463,9 @@ html[data-theme=dark] .day{text-shadow:0 0 3px #16121f,0 0 3px #16121f}
 html[data-theme=dark] .sw .sl{background:#4a4060}
 .trow{grid-template-columns:1fr 110px auto auto auto auto}
 .trow input[type=range]{min-height:0;width:90px;padding:0}
+html[data-theme=dark] .q-pri h3,html[data-theme=dark] .q-sec h3{color:color-mix(in srgb,var(--qc) 50%,#fff)}
+html[data-theme=dark] .qbadge.sec{color:color-mix(in srgb,var(--qc,#4a9db0) 50%,#fff)}
+html[data-theme=dark] ::placeholder{color:#9a90b0;opacity:1}
 </style>
 </head>
 <body>
@@ -859,8 +862,8 @@ function vLinks(){
   if(!linkIds.includes(curLink))curLink=linkIds[0];
   const i=linkIds.indexOf(curLink),l=items[i],c=pc(l),src=imgSrc(l),many=items.length>1;
   const initial=x=>esc((x.name||'?').trim().charAt(0).toUpperCase()||'?');
-  h+=`<div class="roster" role="group" aria-label="Scegli il personaggio">${items.map(x=>{const m=imgSrc(x);return `<button style="--c:${pc(x)};--on:${textOn(pc(x))}" data-act="lpick" data-id="${x.id}" aria-current="${x.id===curLink}" aria-label="${esc(x.name||x.arc)}" title="${esc(x.name||x.arc)}">${m?`<img src="${esc(m)}" alt="">`:initial(x)}</button>`}).join('')}</div>`;
-  h+=`<div class="stage ${slideDir>0?'in-next':slideDir<0?'in-prev':''}" id="stage" style="--c:${c};--on:${textOn(c)}">
+  h+=`<div class="roster" role="group" aria-label="Scegli il personaggio">${items.map(x=>{const m=imgSrc(x);return `<button style="--c:${lift(pc(x))};--on:${textOn(lift(pc(x)))}" data-act="lpick" data-id="${x.id}" aria-current="${x.id===curLink}" aria-label="${esc(x.name||x.arc)}" title="${esc(x.name||x.arc)}">${m?`<img src="${esc(m)}" alt="">`:initial(x)}</button>`}).join('')}</div>`;
+  h+=`<div class="stage ${slideDir>0?'in-next':slideDir<0?'in-prev':''}" id="stage" style="--c:${lift(c)};--on:${textOn(lift(c))}">
   <section class="pose ${l.show?'':'hid'}" aria-label="${esc(l.name||l.arc)}">${burstHTML(l)}${src?`<img class="art" src="${esc(src)}" alt="Immagine di ${esc(l.name||'personaggio')}">`:`<div class="noart" aria-hidden="true">${initial(l)}</div>`}
    ${editing?`<div class="imgtools"><label class="btn">⬆ ${l.img?'Cambia':'Carica'} immagine<input type="file" accept="image/png,image/jpeg,image/webp" data-limg="${l.id}"></label>${l.img?`<button class="btn" data-act="rmImg" data-id="${l.id}">Rimuovi</button>`:''}</div>`:''}
    <span class="count">${i+1} / ${items.length}</span>
@@ -1194,7 +1197,8 @@ const hexOk=s=>/^#[0-9a-f]{6}$/i.test(s||'');
 const PAL=['#e3bd55','#d96ba3','#9a82dc','#55b59a','#de9250','#52b4c2','#a6c86a','#d083c8'];
 const pc=l=>hexOk(l.pcol)?l.pcol:PAL[Math.max(0,S.links.indexOf(l))%PAL.length];
 const pStyle=l=>l.party?` style="border-left:8px solid ${pc(l)}"`:'';
-const textOn=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#130d1c':'#ffffff'};
+const textOn=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=.2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255);return (1.05/(L+.05))>((L+.05)/.0559)?'#ffffff':'#130d1c'};
+const lift=h=>{if(document.documentElement.dataset.theme!=='dark'||!/^#[0-9a-f]{6}$/i.test(h))return h;const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},L=.2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255);if(L>.12)return h;const m=v=>Math.round(v+(255-v)*.45);return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const partyTag=l=>l.party?`<span class="tag" style="background:${pc(l)};color:${textOn(pc(l))}">🎭 Party</span>`:'';
 const kcol=k=>(S.kc&&hexOk(S.kc[k]))?S.kc[k]:KC[k];
 const tlink=t=>t.pm?S.links.find(x=>x.id===t.pm):null;
