@@ -484,6 +484,16 @@ html[data-theme=dark] .q-pri .qrel,html[data-theme=dark] .q-sec .qrel{color:#f3e
 .shopgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));align-items:start}
 .item .price{background:#e3bd55;color:#130d1c;white-space:nowrap}
 .item-ed textarea{min-height:90px}
+:root{--zar:#6a3fe0;--zon:#fff}
+html[data-theme=dark]{--zar:#b9a3ff;--zon:#1a0f3a}
+.tag.zt{background:var(--zar)!important;color:var(--zon)!important;border:2px solid var(--zar)!important;font-weight:800;box-shadow:0 0 0 2px color-mix(in srgb,var(--zar) 30%,transparent)}
+.tag.lk{background:transparent!important;color:var(--ink)!important;border:2px dashed var(--ink)!important}
+.card.zar{border:3px dashed var(--zar)!important;border-left:12px solid var(--zar)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--zar) 28%,transparent),5px 5px 0 var(--zar)!important;background-color:color-mix(in srgb,var(--zar) 9%,var(--paper))!important;background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--zar) 14%,transparent) 0 8px,transparent 8px 16px)!important}
+.zlegend{margin:8px 0 12px;padding:10px 12px;border:3px dashed var(--zar);background:color-mix(in srgb,var(--zar) 10%,var(--paper));display:grid;gap:8px}
+.zlegend .zl{display:flex;gap:10px;align-items:flex-start}
+.zlegend .zl .tag{flex:none;margin-top:2px}
+.zlegend p{margin:0;font-size:.95em;line-height:1.35}
+.zlegend u{text-decoration-thickness:2px}
 </style>
 </head>
 <body>
@@ -700,6 +710,12 @@ const dmOK=()=>isDM||!!cfg().allDM;
 const lvEff=l=>l.rank+(cfg().zar?1:0);
 const okLv=x=>{if(cfg().showAll||!x.link)return true;const l=S.links.find(k=>k.id===x.link);return !l||+x.rank<=lvEff(l)};
 const abMark=a=>{if(editing||!a.link)return '';const l=S.links.find(k=>k.id===a.link);if(!l||+a.rank<=l.rank)return '';return(cfg().zar&&+a.rank===l.rank+1)?'zar':'lock'};
+const mks=a=>({zar:'<span class="tag zt">👁 Zar</span>',lock:'<span class="tag lk">🔒</span>'}[abMark(a)]||'');
+function zarLegend(){const C=cfg();if(!C.zar&&!C.showAll)return '';
+  let h='<aside class="zlegend" role="note">';
+  if(C.zar)h+='<div class="zl"><span class="tag zt">👁 Zar</span><p><b>«Nessuno resiste a Zar» è attivo.</b> Vedi un livello in più del normale: le abilità con questo segno (bordo tratteggiato viola) <u>le puoi leggere ma non le possiedi ancora</u>. Si sbloccano davvero al prossimo livello del social link.</p></div>';
+  if(C.showAll)h+='<div class="zl"><span class="tag lk">🔒</span><p>Le abilità con il lucchetto sono mostrate in anticipo e <u>non sono ancora tue</u>.</p></div>';
+  return h+'</aside>'}
 const mkc=a=>({zar:'zar',lock:'locked'}[abMark(a)]||'');
 const mkt=a=>({zar:'<span class="tag zt">👁 Zar · non posseduta</span>',lock:'<span class="tag lk">🔒 non ancora posseduta</span>'}[abMark(a)]||'')+qtag(a);
 const ICON={
@@ -1010,7 +1026,7 @@ function linkName(id){const l=S.links.find(x=>x.id===id);return l?(l.name||l.arc
 const lcol=id=>{const l=S.links.find(k=>k.id===id);return l?`style="--lc:${pc(l)};--lon:${textOn(pc(l))}"`:''};
 function abilCards(list,big,cmp){const det=true;
   return '<div class="grid" style="align-items:start">'+list.map(a=>{
-    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary><span class="an">${esc(a.name)}</span><span class="tag">Liv. ${a.rank}</span></summary>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
+    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary><span class="an">${esc(a.name)}</span>${mks(a)}<span class="tag">Liv. ${a.rank}</span></summary>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
     const opts='<option value="">— nessuno —</option>'+S.links.map(l=>`<option value="${l.id}" ${a.link===l.id?'selected':''}>${esc(l.name||l.arc)}</option>`).join('');
     return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'}">${det?`<summary><span class="an">${esc(a.name||'Senza nome')}</span><span class="tag">Liv. ${a.rank}</span></summary>`:''}
       <div class="fld"><small>Nome abilità</small><input data-k="name" data-id="${a.id}" data-c="abil" value="${esc(a.name)}"></div>
@@ -1369,7 +1385,7 @@ function render(){
   const keep=($('.roster')||{}).scrollLeft||0;
   $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings,shop:vShop}[tab]();
   const ro=$('.roster');if(ro)ro.scrollLeft=keep;themeStage();if(tab==='home')$('#view').insertAdjacentHTML('beforeend',themeCard());
-  const b=$('#dmBtn');b.textContent='DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
+  const b=$('#dmBtn');b.textContent='DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',zarLegend()+abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
 }
 
 /* ---------- events ---------- */
