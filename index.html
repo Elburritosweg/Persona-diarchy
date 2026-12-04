@@ -248,7 +248,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 /* ===== colori: un tono per ogni sezione, uno per ogni personaggio ===== */
 [data-tab=home]{--c:#e3bd55}[data-tab=links]{--c:#d96ba3}[data-tab=quests]{--c:#de9250}[data-tab=places]{--c:#55b59a}
 [data-tab=cal]{--c:#a6c86a}[data-tab=abil]{--c:#9a82dc}[data-tab=giant]{--c:#d083c8}[data-tab=util]{--c:#52b4c2}
-[data-tab=dice]{--c:#dfa94a}[data-tab=party]{--c:#b5c86a}[data-tab=data]{--c:#dc9f78}[data-tab=settings]{--c:#b8a2e0}
+[data-tab=dice]{--c:#dfa94a}[data-tab=shop]{--c:#6f9be0}[data-tab=party]{--c:#b5c86a}[data-tab=data]{--c:#dc9f78}[data-tab=settings]{--c:#b8a2e0}
 body{--acc:var(--c,#e3bd55);--on:#130d1c;background-color:#ebe7ee;
  background-image:linear-gradient(112deg,transparent 0 62%,color-mix(in srgb,var(--acc) 12%,transparent) 62% 78%,transparent 78% 80%,color-mix(in srgb,var(--acc) 20%,transparent) 80% 83%,transparent 83%),radial-gradient(color-mix(in srgb,var(--acc) 28%,transparent) 1.2px,transparent 1.6px),linear-gradient(160deg,color-mix(in srgb,var(--acc) 9%,#ebe7ee),#ebe7ee 55%);
  background-size:100% 100%,11px 11px,100% 100%}
@@ -475,6 +475,15 @@ html[data-theme=dark] .q-pri .qbadge.pri{background:#e0a24a;color:#130d1c}
 html[data-theme=dark] .qbadge.sec{color:#c4e8ef;border-color:#6bb7c8}
 html[data-theme=dark] .q-pri .rt,html[data-theme=dark] .q-sec .rt,html[data-theme=dark] .q-pri p,html[data-theme=dark] .q-sec p{color:#ece8f4}
 html[data-theme=dark] .q-pri .qrel,html[data-theme=dark] .q-sec .qrel{color:#f3effa}
+.compact{padding:6px 12px}
+.compact>summary{min-height:52px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;cursor:pointer}
+.compact>summary .an{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:1.05em}
+.compact>summary .tag{flex:none}
+.compact>.tag,.compact>.rt,.compact>p{margin-top:6px}
+.compact[open]{padding-bottom:12px}
+.shopgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));align-items:start}
+.item .price{background:#e3bd55;color:#130d1c;white-space:nowrap}
+.item-ed textarea{min-height:90px}
 </style>
 </head>
 <body>
@@ -706,14 +715,15 @@ const ICON={
  party:'<circle cx="8.500" cy="8" r="3.500"/><path d="M2 21c0-8 13-8 13 0M15.500 5a3.200 3.200 0 0 1 0 6.200M17.500 14.500c3 .500 4.500 3 4.500 6.500"/>',
  data:'<path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',
+ shop:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
  more:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'};
 const icon=(k,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const NAME={home:'Home',links:'Social Link',quests:'Quest',places:'Luoghi',cal:'Calendario',abil:'Abilità',giant:'Abilità potenti',util:'Utilità',dice:'Dadi',party:'Party',data:'Backup',settings:'Impostazioni'};
+const NAME={home:'Home',links:'Social Link',quests:'Quest',places:'Luoghi',cal:'Calendario',abil:'Abilità',giant:'Abilità potenti',util:'Utilità',dice:'Dadi',shop:'Negozio',party:'Party',data:'Backup',settings:'Impostazioni'};
 const SHORT={giant:'Potenti'};
 const PRIMARY=['home','links','quests','dice']; /* sempre in vista sul telefono */
 let moreOpen=false;
 function navHTML(){
-  const groups=[['La campagna',['home','links','quests','places','cal']],['Poteri e strumenti',['abil','giant','util','dice']]];
+  const groups=[['La campagna',['home','links','quests','places','cal','shop']],['Poteri e strumenti',['abil','giant','util','dice']]];
   if(editing)groups.push(['Solo DM',['party','data'].concat(isDM?['settings']:[])]);
   let order=1,pri='',sec='';
   groups.forEach(([g,keys])=>{const head=`<span class="grp" style="order:${order++}">${g}</span>`;let first=true;
@@ -933,6 +943,19 @@ const qRel=q=>{const VQ=vis(S.quests),pv=q.prev&&VQ.find(x=>x.id===q.prev),nx=VQ
   return (pv?`<div class="qrel">↪ Continuazione di: <button class="tag btn-tag" data-act="goQ" data-id="${pv.id}">${esc(pv.title)}</button></div>`:'')+(nx.length?`<div class="qrel">➜ Prosegue in: ${nx.map(x=>`<button class="tag btn-tag" data-act="goQ" data-id="${x.id}">${esc(x.title)}</button>`).join(' ')}</div>`:'')};
 const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb);if(!a)return '';const vs=vis(S.abil).some(x=>x.id===a.id);
   return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${vs?`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}">⚡ ${esc(a.name)}</button> <span class="mute">${esc(linkName(a.link))} · Liv. ${a.rank}</span>`:'<span class="mute">🔒 Un’abilità ancora da scoprire</span>'}</div>`};
+function vShop(){
+  const D=S.shop||{active:'',shops:[]},shops=D.shops||[],act=shops.find(x=>x.id===D.active);
+  const itemCard=it=>`<details class="card compact item" data-lv="si${it.id}" ${openLv.has('si'+it.id)?'open':''}><summary><span class="an">${esc(it.name||'Oggetto')}</span><span class="tag price">🪙 ${esc(it.price||'—')}</span></summary>${(it.eff||'').trim()?rtd(it.eff):'<p class="mute">Nessun effetto indicato.</p>'}</details>`;
+  if(!editing){
+    if(!act)return `<section class="hero"><p class="kicker">Negozio</p><h2>Nessun negozio aperto</h2><p>Per ora non c’è nessun negozio da visitare.</p></section>`;
+    return `<section class="hero"><p class="kicker">Negozio</p><h2>${esc(act.name||'Negozio')}</h2></section>`+((act.items||[]).length?`<div class="grid shopgrid">${act.items.map(itemCard).join('')}</div>`:'<p class="empty-msg">Il negozio è ancora vuoto.</p>');
+  }
+  let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Negozi</h2><p>I giocatori vedono solo il negozio attivo, oppure nessuno.</p></section>
+<div class="card"><div class="fld"><small>Negozio mostrato ai giocatori</small><select id="shopActive"><option value="">— Nessuno (negozio chiuso) —</option>${shops.map(x=>`<option value="${x.id}" ${D.active===x.id?'selected':''}>${esc(x.name||'Senza nome')}</option>`).join('')}</select></div><button class="btn red" data-act="addShop">+ Nuovo negozio</button></div>`;
+  shops.forEach(sh=>{h+=`<section class="card" style="margin-top:14px"><p class="mute" style="margin:0">${D.active===sh.id?'● Visibile ai giocatori':'○ Nascosto ai giocatori'}</p><div class="fld"><small>Nome del negozio</small><input data-sn="${sh.id}" value="${esc(sh.name||'')}"></div>
+<div class="grid shopgrid">${(sh.items||[]).map(it=>`<article class="card item-ed"><div class="fld"><small>Oggetto</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="name" value="${esc(it.name||'')}"></div><div class="fld"><small>Prezzo</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="price" value="${esc(it.price||'')}"></div><div class="fld"><small>Effetti / proprietà</small><textarea data-si="${sh.id}" data-ii="${it.id}" data-k="eff">${esc(it.eff||'')}</textarea></div><button class="btn" data-act="delItem" data-sid="${sh.id}" data-iid="${it.id}">Elimina oggetto</button></article>`).join('')}</div>
+<div class="tools"><button class="btn" data-act="addItem" data-sid="${sh.id}">+ Aggiungi oggetto</button><button class="btn" data-act="delShop" data-id="${sh.id}">Elimina negozio</button></div></section>`});
+  return h}
 function vQuests(){
   const all=vis(S.quests);
   const places=[...new Set(all.flatMap(placesOf))].sort();
@@ -985,11 +1008,11 @@ function vCal(){
 const SORTS={name:'Nome',link:'Social Link',rank:'Livello richiesto',show:'Visibilità'};
 function linkName(id){const l=S.links.find(x=>x.id===id);return l?(l.name||l.arc):'—'}
 const lcol=id=>{const l=S.links.find(k=>k.id===id);return l?`style="--lc:${pc(l)};--lon:${textOn(pc(l))}"`:''};
-function abilCards(list,big,cmp){const det=big||cmp;
+function abilCards(list,big,cmp){const det=true;
   return '<div class="grid" style="align-items:start">'+list.map(a=>{
-    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary>${esc(a.name)} <span class="tag">Liv. ${a.rank}</span>${mkt(a)}</summary><span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
+    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary><span class="an">${esc(a.name)}</span><span class="tag">Liv. ${a.rank}</span></summary>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
     const opts='<option value="">— nessuno —</option>'+S.links.map(l=>`<option value="${l.id}" ${a.link===l.id?'selected':''}>${esc(l.name||l.arc)}</option>`).join('');
-    return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'}">${det?`<summary>${esc(a.name||'Senza nome')} <span class="tag">Liv. ${a.rank}</span></summary>`:''}
+    return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'}">${det?`<summary><span class="an">${esc(a.name||'Senza nome')}</span><span class="tag">Liv. ${a.rank}</span></summary>`:''}
       <div class="fld"><small>Nome abilità</small><input data-k="name" data-id="${a.id}" data-c="abil" value="${esc(a.name)}"></div>
       <div class="fld"><small>Social Link</small><select data-k="link" data-id="${a.id}" data-c="abil" data-r="1">${opts}</select></div>
       <div class="fld"><small>Livello richiesto (1–10)</small><input type="number" min="1" max="10" inputmode="numeric" data-k="rank" data-id="${a.id}" data-c="abil" data-r="1" value="${a.rank}"></div>
@@ -1179,7 +1202,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;if(c.shop){c.shop.shops=(c.shop.shops||[]).filter(x=>x.id===c.shop.active)}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1344,7 +1367,7 @@ function themeStage(){
 function render(){
   if((tab==='data'||tab==='party')&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;if(editing&&dmVia==='all'&&!cfg().allDM){editing=false;dmAuth=false;dmVia=''}const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}paintNav();$('#pageTitle').textContent=NAME[tab];document.body.classList.toggle('dm',editing);document.body.dataset.tab=tab;
   const keep=($('.roster')||{}).scrollLeft||0;
-  $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings}[tab]();
+  $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings,shop:vShop}[tab]();
   const ro=$('.roster');if(ro)ro.scrollLeft=keep;themeStage();if(tab==='home')$('#view').insertAdjacentHTML('beforeend',themeCard());
   const b=$('#dmBtn');b.textContent='DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
 }
@@ -1353,7 +1376,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1405,6 +1428,10 @@ document.addEventListener('click',e=>{
   else if(a==='theme'){themePref=t.dataset.v;try{localStorage.setItem('dnd-theme',themePref)}catch(e){}applyTheme();render()}
   else if(a==='full'){toggleFull()}
   else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||{v:0,m:5};s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
+  else if(a==='addShop'){const D=S.shop=S.shop||{active:'',shops:[]};D.shops=D.shops||[];D.shops.push({id:uid(),name:'Nuovo negozio',items:[]});touch();render()}
+  else if(a==='delShop'){ask('Eliminare questo negozio?').then(ok=>{if(ok){const D=S.shop;D.shops=D.shops.filter(x=>x.id!==id);if(D.active===id)D.active='';touch();render()}})}
+  else if(a==='addItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items=sh.items||[]).push({id:uid(),name:'',price:'',eff:''});touch();render()}}
+  else if(a==='delItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){sh.items=sh.items.filter(x=>x.id!==t.dataset.iid);touch();render()}}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
@@ -1420,10 +1447,13 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||t.id==='shopActive'))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
   if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
   if(d.pgn){S.party=S.party||{};S.party.notes=t.value;touch();return}
+  if(t.id==='shopActive'){S.shop=S.shop||{active:'',shops:[]};S.shop.active=t.value;touch();render();return}
+  if(d.sn){const sh=((S.shop||{}).shops||[]).find(x=>x.id===d.sn);if(sh){sh.name=t.value;touch();render()}return}
+  if(d.si){const sh=((S.shop||{}).shops||[]).find(x=>x.id===d.si),it=sh&&(sh.items||[]).find(x=>x.id===d.ii);if(it){it[d.k]=t.value;touch()}return}
   if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
   if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else l.cur[d.pc]=parseInt(v)||0;touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
