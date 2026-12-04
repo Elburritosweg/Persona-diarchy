@@ -494,6 +494,12 @@ html[data-theme=dark]{--zar:#b9a3ff;--zon:#1a0f3a}
 .zlegend .zl .tag{flex:none;margin-top:2px}
 .zlegend p{margin:0;font-size:.95em;line-height:1.35}
 .zlegend u{text-decoration-thickness:2px}
+/* abilita': carattere compatto e leggibile */
+details[id^="ab-"]>summary{min-height:48px}
+details[id^="ab-"]>summary .an{font:800 18px/1.15 var(--body);letter-spacing:.01em;text-transform:none}
+details[id^="ab-"] .rt,details[id^="ab-"]>p{font:500 16.5px/1.38 var(--body)}
+details[id^="ab-"] .tag{font-family:var(--body);font-weight:800}
+@media (max-width:420px){details[id^="ab-"]>summary .an{font-size:17px}details[id^="ab-"] .rt{font-size:16px}}
 </style>
 </head>
 <body>
