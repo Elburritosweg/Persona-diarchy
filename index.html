@@ -500,6 +500,19 @@ details[id^="ab-"]>summary .an{font:800 18px/1.15 var(--body);letter-spacing:.01
 details[id^="ab-"] .rt,details[id^="ab-"]>p{font:500 16.5px/1.38 var(--body)}
 details[id^="ab-"] .tag{font-family:var(--body);font-weight:800}
 @media (max-width:420px){details[id^="ab-"]>summary .an{font-size:17px}details[id^="ab-"] .rt{font-size:16px}}
+.notes2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:340px){.notes2{grid-template-columns:1fr}}
+.notes2 .card{padding:10px}.notes2 textarea{font-size:15px}
+.shopsec{margin-top:18px}.shname{margin:0 0 8px}
+.ithumb{width:36px;height:36px;object-fit:cover;border:2px solid var(--ink);flex:none}
+.itemimg{display:block;max-width:100%;max-height:200px;object-fit:contain;margin:6px auto}
+.item-ed .itemimg{max-height:120px}
+/* potenti + Zar: testo sempre leggibile */
+.card.giant.zar{background-color:#2b2060!important;background-image:repeating-linear-gradient(135deg,rgba(185,163,255,.15) 0 8px,transparent 8px 16px)!important;color:#f5f1ff!important;border-color:#b9a3ff!important}
+.card.giant.zar .rt,.card.giant.zar p,.card.giant.zar summary,.card.giant.zar summary .an{color:#f5f1ff!important}
+.card.giant.zar .mute{color:#d6cdf5!important}
+.card.giant.zar .tag.zt{background:#b9a3ff!important;color:#1a0f3a!important;border-color:#b9a3ff!important}
+.card.giant.zar .tag:not(.zt){background:#f5f1ff;color:#1a0f3a}
 </style>
 </head>
 <body>
@@ -965,17 +978,56 @@ const qRel=q=>{const VQ=vis(S.quests),pv=q.prev&&VQ.find(x=>x.id===q.prev),nx=VQ
   return (pv?`<div class="qrel">↪ Continuazione di: <button class="tag btn-tag" data-act="goQ" data-id="${pv.id}">${esc(pv.title)}</button></div>`:'')+(nx.length?`<div class="qrel">➜ Prosegue in: ${nx.map(x=>`<button class="tag btn-tag" data-act="goQ" data-id="${x.id}">${esc(x.title)}</button>`).join(' ')}</div>`:'')};
 const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb);if(!a)return '';const vs=vis(S.abil).some(x=>x.id===a.id);
   return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${vs?`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}">⚡ ${esc(a.name)}</button> <span class="mute">${esc(linkName(a.link))} · Liv. ${a.rank}</span>`:'<span class="mute">🔒 Un’abilità ancora da scoprire</span>'}</div>`};
+const shopActs=D=>Array.isArray(D.actives)?D.actives:(D.active?[D.active]:[]);
+let shq='',shf='',shi='',shs='';
+const priceNum=p=>{const m=String(p||'').replace(',','.').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
+async function upItemImg(file,sid,iid){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
+  if(!fb||!ready){say('Per caricare immagini serve il collegamento al database.');return}
+  status('Caricamento immagine…');
+  const data=await packSmall(file,640);
+  if(!data){status('');say('Non riesco a leggere questa immagine.');return}
+  const id='img_it_'+iid+'_'+uid();
+  try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
+  imgCache.set(id,data);
+  const sh=((S.shop||{}).shops||[]).find(x=>x.id===sid),it=sh&&(sh.items||[]).find(x=>x.id===iid);if(!it)return;
+  status('');it.img='fs:'+id;touch();render()}
+function sortItems(list,mode){const r=[...list];
+  if(mode==='name')r.sort((x,y)=>(x.name||'').localeCompare(y.name||'','it'));
+  else if(mode==='pa'||mode==='pd'){const d=mode==='pa'?1:-1;r.sort((x,y)=>{const a=priceNum(x.price),b=priceNum(y.price);if(isNaN(a)&&isNaN(b))return 0;if(isNaN(a))return 1;if(isNaN(b))return -1;return (a-b)*d})}
+  return r}
 function vShop(){
-  const D=S.shop||{active:'',shops:[]},shops=D.shops||[],act=shops.find(x=>x.id===D.active);
-  const itemCard=it=>`<details class="card compact item" data-lv="si${it.id}" ${openLv.has('si'+it.id)?'open':''}><summary><span class="an">${esc(it.name||'Oggetto')}</span><span class="tag price">🪙 ${esc(it.price||'—')}</span></summary>${(it.eff||'').trim()?rtd(it.eff):'<p class="mute">Nessun effetto indicato.</p>'}</details>`;
+  const D=S.shop||{shops:[]},shops=D.shops||[],A=shopActs(D);
+  const itemCard=it=>{const u=imgSrc(it);return `<details class="card compact item" data-lv="si${it.id}" ${openLv.has('si'+it.id)?'open':''}><summary>${u?`<img class="ithumb" src="${esc(u)}" alt="">`:''}<span class="an">${esc(it.name||'Oggetto')}</span><span class="tag price">🪙 ${esc(it.price||'—')}</span></summary>${u?`<img class="itemimg" src="${esc(u)}" alt="${esc(it.name||'Oggetto')}">`:''}${(it.eff||'').trim()?rtd(it.eff):'<p class="mute">Nessun effetto indicato.</p>'}</details>`};
+  const grid=sh=>(sh.items||[]).length?`<div class="grid shopgrid">${sh.items.map(itemCard).join('')}</div>`:'<p class="empty-msg">Il negozio è ancora vuoto.</p>';
   if(!editing){
-    if(!act)return `<section class="hero"><p class="kicker">Negozio</p><h2>Nessun negozio aperto</h2><p>Per ora non c’è nessun negozio da visitare.</p></section>`;
-    return `<section class="hero"><p class="kicker">Negozio</p><h2>${esc(act.name||'Negozio')}</h2></section>`+((act.items||[]).length?`<div class="grid shopgrid">${act.items.map(itemCard).join('')}</div>`:'<p class="empty-msg">Il negozio è ancora vuoto.</p>');
+    const act=shops.filter(x=>A.includes(x.id));
+    if(!act.length)return `<section class="hero"><p class="kicker">Negozio</p><h2>Nessun negozio aperto</h2><p>Per ora non c’è nessun negozio da visitare.</p></section>`;
+    if(act.length===1)return `<section class="hero"><p class="kicker">Negozio</p><h2>${esc(act[0].name||'Negozio')}</h2></section>`+grid(act[0]);
+    return `<section class="hero"><p class="kicker">Negozi</p><h2>Negozi aperti</h2></section>`+act.map(sh=>`<section class="shopsec"><h3 class="shname">${esc(sh.name||'Negozio')}</h3>${grid(sh)}</section>`).join('');
   }
-  let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Negozi</h2><p>I giocatori vedono solo il negozio attivo, oppure nessuno.</p></section>
-<div class="card"><div class="fld"><small>Negozio mostrato ai giocatori</small><select id="shopActive"><option value="">— Nessuno (negozio chiuso) —</option>${shops.map(x=>`<option value="${x.id}" ${D.active===x.id?'selected':''}>${esc(x.name||'Senza nome')}</option>`).join('')}</select></div><button class="btn red" data-act="addShop">+ Nuovo negozio</button></div>`;
-  shops.forEach(sh=>{h+=`<section class="card" style="margin-top:14px"><p class="mute" style="margin:0">${D.active===sh.id?'● Visibile ai giocatori':'○ Nascosto ai giocatori'}</p><div class="fld"><small>Nome del negozio</small><input data-sn="${sh.id}" value="${esc(sh.name||'')}"></div>
-<div class="grid shopgrid">${(sh.items||[]).map(it=>`<article class="card item-ed"><div class="fld"><small>Oggetto</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="name" value="${esc(it.name||'')}"></div><div class="fld"><small>Prezzo</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="price" value="${esc(it.price||'')}"></div><div class="fld"><small>Effetti / proprietà</small><textarea data-si="${sh.id}" data-ii="${it.id}" data-k="eff">${esc(it.eff||'')}</textarea></div><button class="btn" data-act="delItem" data-sid="${sh.id}" data-iid="${it.id}">Elimina oggetto</button></article>`).join('')}</div>
+  const o=(arr,cur)=>arr.map(([v,t])=>`<option value="${v}" ${cur===v?'selected':''}>${t}</option>`).join('');
+  const nf=[shq,shf,shi,shs].filter(Boolean).length,q=fold(shq.trim());
+  let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Negozi</h2><p>Puoi aprire più negozi insieme ai giocatori, oppure nessuno.</p></section>
+<div class="card"><p class="mute" style="margin:0 0 8px">Negozi aperti ai giocatori: <b>${A.filter(id=>shops.some(x=>x.id===id)).length}</b> su ${shops.length}</p><div class="tools"><button class="btn red" data-act="addShop">+ Nuovo negozio</button><button class="btn" data-act="shopAll">Apri tutti</button><button class="btn" data-act="shopNone">Chiudi tutti</button></div></div>
+<details class="card fbar" data-lv="shf" ${openLv.has('shf')?'open':''}><summary>🔎 Filtri e ordine${nf?` (${nf} attivi)`:''}</summary><div class="fgrid">
+<input type="search" id="shq" placeholder="Cerca oggetto o effetto" value="${esc(shq)}" aria-label="Cerca oggetti">
+<select id="shf" aria-label="Negozio"><option value="">Tutti i negozi</option>${shops.map(x=>`<option value="${x.id}" ${shf===x.id?'selected':''}>${esc(x.name||'Senza nome')}</option>`).join('')}</select>
+<select id="shi" aria-label="Immagine">${o([['','Con o senza immagine'],['yes','Solo con immagine'],['no','Solo senza immagine']],shi)}</select>
+<select id="shs" aria-label="Ordina">${o([['','Ordine di inserimento'],['name','Nome A–Z'],['pa','Prezzo crescente'],['pd','Prezzo decrescente']],shs)}</select>
+<button class="btn" data-act="resetSh">Azzera filtri</button>${shs?'<button class="btn" data-act="shApply">Applica questo ordine per sempre</button>':''}</div></details>`;
+  const shown=shops.filter(x=>!shf||x.id===shf);
+  if(!shops.length)return h+'<p class="empty-msg">Nessun negozio: creane uno.</p>';
+  shown.forEach(sh=>{
+    let items=sh.items||[];
+    if(q)items=items.filter(it=>fold((it.name||'')+' '+(it.eff||'')).includes(q));
+    if(shi==='yes')items=items.filter(it=>imgSrc(it)||(it.img||''));
+    if(shi==='no')items=items.filter(it=>!(it.img||''));
+    items=sortItems(items,shs);
+    const on=A.includes(sh.id);
+    h+=`<section class="card" style="margin-top:14px"><label class="row"><input type="checkbox" data-sa="${sh.id}" ${on?'checked':''}> ${on?'● Visibile ai giocatori':'○ Nascosto ai giocatori'}</label><div class="fld"><small>Nome del negozio</small><input data-sn="${sh.id}" value="${esc(sh.name||'')}"></div>
+<p class="mute" style="margin:0 0 8px">${items.length} oggetti${items.length!==(sh.items||[]).length?` mostrati su ${(sh.items||[]).length}`:''}</p>
+<div class="grid shopgrid">${items.map(it=>{const u=imgSrc(it);return `<article class="card item-ed">${u?`<img class="itemimg" src="${esc(u)}" alt="">`:''}<div class="fld"><small>Oggetto</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="name" value="${esc(it.name||'')}"></div><div class="fld"><small>Prezzo</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="price" value="${esc(it.price||'')}"></div><div class="fld"><small>Effetti / proprietà</small><textarea data-si="${sh.id}" data-ii="${it.id}" data-k="eff">${esc(it.eff||'')}</textarea></div><div class="fld"><small>Immagine (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-itimg="${sh.id}|${it.id}" aria-label="Immagine dell’oggetto">${(it.img||'')?`<button class="btn" data-act="rmItImg" data-sid="${sh.id}" data-iid="${it.id}">Rimuovi immagine</button>`:''}</div><button class="btn" data-act="delItem" data-sid="${sh.id}" data-iid="${it.id}">Elimina oggetto</button></article>`}).join('')}</div>
 <div class="tools"><button class="btn" data-act="addItem" data-sid="${sh.id}">+ Aggiungi oggetto</button><button class="btn" data-act="delShop" data-id="${sh.id}">Elimina negozio</button></div></section>`});
   return h}
 function vQuests(){
@@ -1123,6 +1175,7 @@ async function fullBackup(){
     let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}
     if(isData(d))images[id]=d;else miss++}
   for(const l of S.links){if(!l.party)continue;const id='img_stk_'+l.id;let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
+  for(const sh of ((S.shop||{}).shops||[]))for(const it of (sh.items||[])){if(!(it.img||'').startsWith('fs:'))continue;const id=it.img.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   if(miss)say(miss+' immagini non scaricate: il backup le richiama soltanto.');
   return JSON.stringify(Object.keys(images).length?Object.assign({},S,{images}):S,null,1);
 }
@@ -1224,7 +1277,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;if(c.shop){c.shop.shops=(c.shop.shops||[]).filter(x=>x.id===c.shop.active)}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1283,7 +1336,7 @@ function curBox(l){const C=l.cur||{};return `<div class="curbox"><h4>Stats attua
 function vParty(){
   const mem=S.links.filter(l=>l.party),T=(S.party&&S.party.tot)||{},B=(S.party&&S.party.bonus)||{};
   let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Party</h2><p>Questa sezione la vedi solo tu.</p></section>`;
-  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div><div class="card" style="margin-top:14px"><h3>Note del party</h3><div class="fld"><textarea data-pgn="1" style="min-height:90px" aria-label="Note del party">${esc((S.party&&S.party.notes)||'')}</textarea></div></div>`;
+  h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div><div class="notes2"><div class="card"><h3>Note del party</h3><div class="fld"><textarea data-pgn="1" style="min-height:110px" aria-label="Note del party">${esc((S.party&&S.party.notes)||'')}</textarea></div></div><div class="card"><h3>Altre note del party</h3><div class="fld"><textarea data-pgn="2" style="min-height:110px" aria-label="Altre note del party">${esc((S.party&&S.party.notes2)||'')}</textarea></div></div></div>`;
   if(!mem.length)return h+'<p class="empty-msg">Nessun membro del party. Spunta “Membro del party” in un social link.</p>';
   return h+'<div class="grid" style="margin-top:14px">'+mem.map(l=>{const c=pc(l);
     return `<article class="card" style="border-left:8px solid ${c}">${portrait(l)}<span class="tag" style="background:${c};color:${textOn(c)}">🎭 ${esc(l.arc)}</span><h3>${esc(l.name||'???')}</h3>`+
@@ -1378,7 +1431,7 @@ async function upMap(file,p){
   if(as){try{const r=await as.upload(file);p.img=r.url;p.aid=r.id;delete tmpImg[p.id];touch();render();return}catch(e){msg('Caricamento non riuscito: '+(e.message||e))}}
   tmpImg[p.id]=url;render();msg('Immagine solo temporanea su questo dispositivo: per salvarla serve il caricamento da editor, oppure usa un indirizzo immagine.')
 }
-document.addEventListener('input',e=>{const SV={qs:v=>qq=v,ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%'}});
+document.addEventListener('input',e=>{const SV={shq:v=>shq=v,qs:v=>qq=v,ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%'}});
 /* ---------- render ---------- */
 function themeStage(){
   const b=document.body.style,st=tab==='links'&&$('#stage');
@@ -1398,7 +1451,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1451,9 +1504,14 @@ document.addEventListener('click',e=>{
   else if(a==='full'){toggleFull()}
   else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||{v:0,m:5};s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
   else if(a==='addShop'){const D=S.shop=S.shop||{active:'',shops:[]};D.shops=D.shops||[];D.shops.push({id:uid(),name:'Nuovo negozio',items:[]});touch();render()}
-  else if(a==='delShop'){ask('Eliminare questo negozio?').then(ok=>{if(ok){const D=S.shop;D.shops=D.shops.filter(x=>x.id!==id);if(D.active===id)D.active='';touch();render()}})}
+  else if(a==='delShop'){ask('Eliminare questo negozio?').then(ok=>{if(ok){const D=S.shop;D.shops=D.shops.filter(x=>x.id!==id);if(D.active===id)D.active='';if(Array.isArray(D.actives))D.actives=D.actives.filter(x=>x!==id);touch();render()}})}
   else if(a==='addItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items=sh.items||[]).push({id:uid(),name:'',price:'',eff:''});touch();render()}}
   else if(a==='delItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){sh.items=sh.items.filter(x=>x.id!==t.dataset.iid);touch();render()}}
+  else if(a==='shopAll'){const D=S.shop=S.shop||{shops:[]};D.actives=(D.shops||[]).map(x=>x.id);delete D.active;touch();render()}
+  else if(a==='shopNone'){const D=S.shop=S.shop||{shops:[]};D.actives=[];delete D.active;touch();render()}
+  else if(a==='resetSh'){shq=shf=shi=shs='';render()}
+  else if(a==='shApply'){const sh=(S.shop||{}).shops||[];sh.forEach(x=>{if(!shf||x.id===shf)x.items=sortItems(x.items||[],shs)});shs='';touch();render();say('Ordine applicato.')}
+  else if(a==='rmItImg'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),it=sh&&(sh.items||[]).find(x=>x.id===t.dataset.iid);if(it){it.img='';touch();render()}}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
@@ -1469,13 +1527,16 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||t.id==='shopActive'))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||t.id==='shopActive'))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
   if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
-  if(d.pgn){S.party=S.party||{};S.party.notes=t.value;touch();return}
+  if(d.pgn){S.party=S.party||{};if(d.pgn==='2')S.party.notes2=t.value;else S.party.notes=t.value;touch();return}
   if(t.id==='shopActive'){S.shop=S.shop||{active:'',shops:[]};S.shop.active=t.value;touch();render();return}
   if(d.sn){const sh=((S.shop||{}).shops||[]).find(x=>x.id===d.sn);if(sh){sh.name=t.value;touch();render()}return}
   if(d.si){const sh=((S.shop||{}).shops||[]).find(x=>x.id===d.si),it=sh&&(sh.items||[]).find(x=>x.id===d.ii);if(it){it[d.k]=t.value;touch()}return}
+  if(d.sa){const D=S.shop=S.shop||{shops:[]};let A=shopActs(D).slice();A=t.checked?[...new Set([...A,d.sa])]:A.filter(x=>x!==d.sa);D.actives=A;delete D.active;touch();render();return}
+  if(d.itimg){const [sid,iid]=d.itimg.split('|'),f=t.files&&t.files[0];if(f)upItemImg(f,sid,iid);t.value='';return}
+  if(t.id==='shf'||t.id==='shi'||t.id==='shs'){if(t.id==='shf')shf=t.value;else if(t.id==='shi')shi=t.value;else shs=t.value;render();return}
   if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
   if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else l.cur[d.pc]=parseInt(v)||0;touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
