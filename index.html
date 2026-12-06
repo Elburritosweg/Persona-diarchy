@@ -555,6 +555,18 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 .ov.t-entrambi{background-image:linear-gradient(90deg,rgba(255,190,70,.20),rgba(100,90,220,.20))}
 @media (max-width:360px){.ovtime small{display:none}.ov{gap:8px;padding:8px}}
 .qed>summary .an{font:800 16px/1.15 var(--body);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag.qk{background:#e0a24a!important;color:#130d1c!important;border:2px solid #130d1c!important;font-weight:800}
+.card.qab{border-top:10px solid #e0a24a!important;background-image:radial-gradient(circle at 100% 0,rgba(224,162,74,.28) 0 44px,transparent 45px)!important}
+.qlegend{display:flex;gap:10px;align-items:flex-start;margin:8px 0 10px;padding:8px 12px;border:2px dashed #e0a24a;background:color-mix(in srgb,#e0a24a 12%,var(--paper))}
+.qlegend .tag{flex:none;margin-top:2px}.qlegend p{margin:0;font-size:.95em;line-height:1.35}
+.srow.ro{grid-template-columns:40px 64px 1fr 48px}
+.srow.ro .sc{display:flex;gap:4px;align-items:baseline;justify-content:center;font-weight:800}
+.srow.ro .sc em{font-style:normal;font-size:13px;color:var(--mute)}
+.srow.ro .pv{font-size:13px;font-weight:800;text-align:right;color:var(--mute)}
+@media (max-width:600px){.srow.ro{grid-template-columns:40px 60px 1fr 44px}}
+.stt{width:100%;border-collapse:collapse;max-width:360px}
+.stt th,.stt td{padding:3px 8px;border-top:1px dashed var(--ink);text-align:center}
+.statref>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -769,15 +781,18 @@ window.addEventListener('beforeunload',e=>{if(saveT||writing){e.preventDefault()
 const cfg=()=>S.cfg||{};
 const dmOK=()=>isDM||!!cfg().allDM;
 const lvEff=l=>l.rank+(cfg().zar?1:0);
-const okLv=x=>{if(cfg().showAll||!x.link)return true;const l=S.links.find(k=>k.id===x.link);return !l||+x.rank<=lvEff(l)};
-const abMark=a=>{if(editing||!a.link)return '';const l=S.links.find(k=>k.id===a.link);if(!l||+a.rank<=l.rank)return '';return(cfg().zar&&+a.rank===l.rank+1)?'zar':'lock'};
+const questFor=a=>a&&a.id?S.quests.find(q=>q.rewAb===a.id):null;
+const okLv=x=>{const qq0=questFor(x);if(qq0)return qq0.status==='completata';if(cfg().showAll||!x.link)return true;const l=S.links.find(k=>k.id===x.link);return !l||+x.rank<=lvEff(l)};
+const abMark=a=>{if(editing||!a.link||questFor(a))return '';const l=S.links.find(k=>k.id===a.link);if(!l||+a.rank<=l.rank)return '';return(cfg().zar&&+a.rank===l.rank+1)?'zar':'lock'};
 const mks=a=>({zar:'<span class="tag zt">👁 Zar</span>',lock:'<span class="tag lk">🔒</span>'}[abMark(a)]||'');
 function zarLegend(){const C=cfg();if(!C.zar&&!C.showAll)return '';
   let h='<aside class="zlegend" role="note">';
   if(C.zar)h+='<div class="zl"><span class="tag zt">👁 Zar</span><p><b>«Nessuno resiste a Zar» è attivo.</b> Vedi un livello in più del normale: le abilità con questo segno (bordo tratteggiato viola) <u>le puoi leggere ma non le possiedi ancora</u>. Si sbloccano davvero al prossimo livello del social link.</p></div>';
   if(C.showAll)h+='<div class="zl"><span class="tag lk">🔒</span><p>Le abilità con il lucchetto sono mostrate in anticipo e <u>non sono ancora tue</u>.</p></div>';
   return h+'</aside>'}
-const mkc=a=>({zar:'zar',lock:'locked'}[abMark(a)]||'');
+const mkc=a=>({zar:'zar',lock:'locked'}[abMark(a)]||'')+(questFor(a)?' qab':'');
+const qs=a=>questFor(a)?'<span class="tag qk">🎯 Quest</span>':'';
+function qabLegend(){const has=S.abil.some(a=>questFor(a)&&(editing||(a.show&&okLv(a))));return has?'<aside class="qlegend" role="note"><span class="tag qk">🎯 Quest</span><p>Abilità ottenuta completando una quest: compare qui solo dopo che la quest è segnata come completata.</p></aside>':''}
 const mkt=a=>({zar:'<span class="tag zt">👁 Zar · non posseduta</span>',lock:'<span class="tag lk">🔒 non ancora posseduta</span>'}[abMark(a)]||'')+qtag(a);
 const ICON={
  home:'<path d="M3 11l9-8 9 8M5.5 9.5V21h13V9.5M10 21v-6h4v6"/>',
@@ -800,8 +815,8 @@ const SHORT={giant:'Potenti'};
 const PRIMARY=['home','links','quests','dice']; /* sempre in vista sul telefono */
 let moreOpen=false;
 function navHTML(){
-  const groups=[['La campagna',['home','links','quests','places','cal','shop']],['Poteri e strumenti',['abil','giant','util','dice']]];
-  if(editing)groups.push(['Solo DM',['party','data'].concat(isDM?['settings']:[])]);
+  const groups=[['La campagna',['home','links','party','quests','places','cal','shop']],['Poteri e strumenti',['abil','giant','util','dice']]];
+  if(editing)groups.push(['Solo DM',['data'].concat(isDM?['settings']:[])]);
   let order=1,pri='',sec='';
   groups.forEach(([g,keys])=>{const head=`<span class="grp" style="order:${order++}">${g}</span>`;let first=true;
     keys.forEach(k=>{const isP=PRIMARY.includes(k);const b=(first?head:'')+`<button class="${isP?'pri':'sec'}" style="order:${order++}" data-tab="${k}" ${tab===k?'aria-current="page"':''} title="${NAME[k]}">${icon(k)}<span>${SHORT[k]||NAME[k]}</span></button>`;first=false;
@@ -879,7 +894,7 @@ const openLv=new Set();
 let lq='',lt='',lo='ord',dN=1,dF=20,dMod=0,dHist=[];
 const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const timeTag=l=>l.time==='mattino'?'<span class="tag">🌅 Mattino</span>':l.time==='sera'?'<span class="tag">🌙 Sera</span>':l.time==='entrambi'?'<span class="tag">🌅🌙 Mattino e sera</span>':'';
-function linkText(l){return fold([l.name,l.arc,l.notes,l.cond||'',l.party?'party':'',l.time==='entrambi'?'mattino sera':(l.time||''),...(l.lv||[]).filter((t,i)=>editing||l.pre||i<l.rank),...S.abil.filter(a=>a.link===l.id&&(editing||(a.show&&+a.rank<=l.rank))).map(a=>a.name+' '+a.desc)].join(' '))}
+function linkText(l){return fold([l.name,l.arc,l.notes,l.cond||'',l.party?'party':'',l.time==='entrambi'?'mattino sera':(l.time||''),...(l.lv||[]).filter((t,i)=>editing||l.pre||i<l.rank),...S.abil.filter(a=>a.link===l.id&&(editing||(a.show&&okLv(a)))).map(a=>a.name+' '+a.desc)].join(' '))}
 function sortLinks(a){const r=sortLinks0(a);return ldir<0?r.reverse():r}
 function sortLinks0(a){const r=[...a];
   if(lo==='name')r.sort((x,y)=>(x.name||'zzzz').localeCompare(y.name||'zzzz'));
@@ -1036,8 +1051,12 @@ const qBadge=q=>q.type==='primaria'?'<span class="qbadge pri">★ Primaria</span
 const qtag=a=>{const q=S.quests.find(x=>x.rewAb===a.id&&(editing||x.show));return q?`<span class="tag">🎯 ${esc(q.title)}</span>`:''};
 const qRel=q=>{const VQ=vis(S.quests),pv=q.prev&&VQ.find(x=>x.id===q.prev),nx=VQ.filter(x=>x.prev===q.id);
   return (pv?`<div class="qrel">↪ Continuazione di: <button class="tag btn-tag" data-act="goQ" data-id="${pv.id}">${esc(pv.title)}</button></div>`:'')+(nx.length?`<div class="qrel">➜ Prosegue in: ${nx.map(x=>`<button class="tag btn-tag" data-act="goQ" data-id="${x.id}">${esc(x.title)}</button>`).join(' ')}</div>`:'')};
-const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb);if(!a)return '';const vs=vis(S.abil).some(x=>x.id===a.id);
-  return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${vs?`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}">⚡ ${esc(a.name)}</button> <span class="mute">${esc(linkName(a.link))} · Liv. ${a.rank}</span>`:'<span class="mute">🔒 Un’abilità ancora da scoprire</span>'}</div>`};
+const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb);if(!a)return '';
+  const done=q.status==='completata';let inner;
+  if(!a.show)inner='<span class="mute">🔒 Un’abilità ancora da scoprire</span>';
+  else if(done)inner=`<button class="tag btn-tag" data-act="goAbil" data-id="${a.id}">⚡ ${esc(a.name)}</button> <span class="mute">${esc(linkName(a.link))} · Liv. ${a.rank}</span>`;
+  else inner=`<span class="tag">⚡ ${esc(a.name)}</span> <span class="mute">${esc(linkName(a.link))} · si ottiene completando la quest</span>`;
+  return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${inner}</div>`};
 const shopActs=D=>Array.isArray(D.actives)?D.actives:(D.active?[D.active]:[]);
 let shq='',shf='',shi='',shs='';
 const priceNum=p=>{const m=String(p||'').replace(',','.').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
@@ -1150,9 +1169,9 @@ function linkName(id){const l=S.links.find(x=>x.id===id);return l?(l.name||l.arc
 const lcol=id=>{const l=S.links.find(k=>k.id===id);return l?`style="--lc:${pc(l)};--lon:${textOn(pc(l))}"`:''};
 function abilCards(list,big,cmp){const det=true;
   return '<div class="grid" style="align-items:start">'+list.map(a=>{
-    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary><span class="an">${esc(a.name)}</span>${mks(a)}<span class="tag">Liv. ${a.rank}</span></summary>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
+    if(!editing)return det?`<details id="ab-${a.id}" ${lcol(a.link)} class="card ${big?'giant ':''}compact ${mkc(a)}" data-lv="${a.id}" ${openLv.has(a.id)?'open':''}><summary><span class="an">${esc(a.name)}</span>${qs(a)}${mks(a)}<span class="tag">Liv. ${a.rank}</span></summary>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</details>`:`<article class="card ${mkc(a)}" id="ab-${a.id}" ${lcol(a.link)}><h3>${esc(a.name)}</h3>${mkt(a)}<span class="tag r">${esc(linkName(a.link))}</span><span class="tag">Liv. ${a.rank}</span>${a.util?'<span class="tag">🛠 Utilità</span>':''}${rtd(a.desc)}</article>`;
     const opts='<option value="">— nessuno —</option>'+S.links.map(l=>`<option value="${l.id}" ${a.link===l.id?'selected':''}>${esc(l.name||l.arc)}</option>`).join('');
-    return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'}">${det?`<summary><span class="an">${esc(a.name||'Senza nome')}</span><span class="tag">Liv. ${a.rank}</span></summary>`:''}
+    return `<${det?'details':'article'} ${det?`data-lv="${a.id}" ${openLv.has(a.id)?'open':''}`:''} id="ab-${a.id}" ${lcol(a.link)} class="card ${det?(big?'giant ':'')+'compact':''} ${a.show?'':'hid'} ${questFor(a)?'qab':''}">${det?`<summary><span class="an">${esc(a.name||'Senza nome')}</span>${qs(a)}<span class="tag">Liv. ${a.rank}</span></summary>`:''}
       <div class="fld"><small>Nome abilità</small><input data-k="name" data-id="${a.id}" data-c="abil" value="${esc(a.name)}"></div>
       <div class="fld"><small>Social Link</small><select data-k="link" data-id="${a.id}" data-c="abil" data-r="1">${opts}</select></div>
       <div class="fld"><small>Livello richiesto (1–10)</small><input type="number" min="1" max="10" inputmode="numeric" data-k="rank" data-id="${a.id}" data-c="abil" data-r="1" value="${a.rank}"></div>
@@ -1255,7 +1274,7 @@ async function saveFile(name,text){
   try{const u=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();return 'ok'}catch(e){return 'err'}
 }
 function linkAdvOk(l){
-  const ab=()=>S.abil.some(a=>a.link===l.id&&(editing||(a.show&&+a.rank<=l.rank)));
+  const ab=()=>S.abil.some(a=>a.link===l.id&&(editing||(a.show&&okLv(a))));
   if(!wbOk(linkText(l),lwl,lbl,lwm))return false;
   if(lpt==='yes'&&!l.party)return false;if(lpt==='no'&&l.party)return false;
   if(lst==='new'&&l.rank>0)return false;
@@ -1343,7 +1362,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.stats;delete l.cur;delete l.dmnote});delete c.party;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1398,16 +1417,32 @@ function toggleFull(fromEvent){mfull=!mfull;const b=$('#mapbox');
   else if(!mfull&&!fromEvent&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mfull)toggleFull()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mfull)toggleFull(true)});
+const STATMAXT={4:14,5:12,6:10,7:10,8:9,9:9,10:8,11:7,12:7,13:6,14:6,15:7,16:12,17:10,18:17,19:15,20:22};
+const statMax=n=>{n=Math.round(+n);if(isNaN(n))return 5;if(n<=4)return 14;if(n>20)return 22+(n-20);return STATMAXT[n]};
+const statMod=n=>Math.floor((n-10)/2);
+const stat0=(l,k)=>({v:0,m:(l.cur&&l.cur[k]!=null)?statMax(l.cur[k]):5});
+function statTable(){const rows=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(n=>`<tr><td>${n}</td><td>${statMod(n)>=0?'+':''}${statMod(n)}</td><td>${statMax(n)}</td></tr>`).join('');
+  return `<details class="card statref" data-lv="sref" ${openLv.has('sref')?'open':''}><summary>📋 Tabella standard delle barrette</summary><p class="mute">Quando cambi il punteggio attuale di una stat, la sua barretta prende questo massimo (resta modificabile a mano). Se il punteggio sale, la barretta riparte da 0. Dopo il 20 il massimo aumenta di 1 per ogni punto. Quando la barretta è piena compare ⬆ per alzare il punteggio.</p><table class="stt"><thead><tr><th>Punteggio</th><th>Modif.</th><th>Barretta</th></tr></thead><tbody>${rows}</tbody></table></details>`}
+function vPartyPlayer(){
+  const mem=vis(S.links).filter(l=>l.party);
+  let h=`<section class="hero"><p class="kicker">Il gruppo</p><h2>Party</h2></section>`;
+  if(!mem.length)return h+'<p class="empty-msg">Nessun membro del party da mostrare.</p>';
+  return h+'<div class="grid">'+mem.map(l=>{const c=lift(pc(l));
+    return `<article class="card" style="border-left:8px solid ${c}">${portrait(l)}<span class="tag" style="background:${c};color:${textOn(c)}">🎭 ${esc(l.arc)}</span><h3>${esc(l.name||'???')}</h3>`+
+    STATS.map(([k,n])=>{const s=(l.stats&&l.stats[k])||stat0(l,k),mx=s.m||5,p=Math.min(s.v|0,mx),sc=l.cur&&l.cur[k];
+      return `<div class="srow ro"><b title="${n}">${k.toUpperCase()}</b><span class="sc">${sc===undefined||sc===null?'<small>—</small>':`<b>${sc}</b><em>${statMod(sc)>=0?'+':''}${statMod(sc)}</em>`}</span><div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${p}"><i style="width:${p/mx*100}%;background:${c}"></i></div><span class="pv">${p}/${mx}</span></div>`}).join('')+`</article>`}).join('')+'</div>'}
 function curBox(l){const C=l.cur||{};return `<div class="curbox"><h4>Stats attuali</h4><div class="curgrid">${STATS.map(([k,n])=>{const v=C[k],m=(v===undefined||v===null)?'':Math.floor((v-10)/2);return `<label class="cur"><small>${k.toUpperCase()}</small><input type="number" inputmode="numeric" data-pc="${k}" data-id="${l.id}" value="${v===undefined||v===null?'':v}" aria-label="${n} attuale"><em>${m===''?'':(m>=0?'+':'')+m}</em></label>`}).join('')}</div></div>`}
 function vParty(){
+  if(!editing)return vPartyPlayer();
   const mem=S.links.filter(l=>l.party),T=(S.party&&S.party.tot)||{},B=(S.party&&S.party.bonus)||{};
   let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Party</h2><p>Questa sezione la vedi solo tu.</p></section>`;
   h+=`<div class="card"><h3>Punteggi caratteristica assegnati finora</h3><p class="mute">Quanti punteggi sono già stati dati a tutti dai social link.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pt="${k}" value="${T[k]|0}"></div>`).join('')}</div><p class="mute">Totale assegnati: ${STATS.reduce((s,[k])=>s+(T[k]|0),0)}</p><h3 style="margin-top:14px">Bonus</h3><p class="mute">Bonus dati oltre ai punteggi qui sopra.</p><div class="fgrid">${STATS.map(([k,n])=>`<div class="fld"><small>${n}</small><input type="number" inputmode="numeric" data-pb="${k}" value="${B[k]|0}"></div>`).join('')}</div><p class="mute">Totale bonus: ${STATS.reduce((s,[k])=>s+(B[k]|0),0)}</p></div><div class="notes2"><div class="card"><h3>Note del party</h3><div class="fld"><textarea data-pgn="1" style="min-height:110px" aria-label="Note del party">${esc((S.party&&S.party.notes)||'')}</textarea></div></div><div class="card"><h3>Altre note del party</h3><div class="fld"><textarea data-pgn="2" style="min-height:110px" aria-label="Altre note del party">${esc((S.party&&S.party.notes2)||'')}</textarea></div></div></div>`;
+  h+=statTable();
   if(!mem.length)return h+'<p class="empty-msg">Nessun membro del party. Spunta “Membro del party” in un social link.</p>';
   return h+'<div class="grid" style="margin-top:14px">'+mem.map(l=>{const c=pc(l);
     return `<article class="card" style="border-left:8px solid ${c}">${portrait(l)}<span class="tag" style="background:${c};color:${textOn(c)}">🎭 ${esc(l.arc)}</span><h3>${esc(l.name||'???')}</h3>`+
-    STATS.map(([k,n])=>{const s=(l.stats&&l.stats[k])||{v:0,m:5},mx=s.m||5,p=Math.min(s.v|0,mx);
-      return `<div class="srow"><b title="${n}">${k.toUpperCase()}</b><div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${p}"><i style="width:${p/mx*100}%;background:${c}"></i></div><input type="number" min="0" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="v" value="${s.v|0}" aria-label="${n}: punti"><span>/</span><input type="number" min="1" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="m" value="${mx}" aria-label="${n}: massimo"><button class="btn" data-act="sm" data-id="${l.id}" data-s="${k}" aria-label="${n} meno uno">−</button><button class="btn" data-act="sp" data-id="${l.id}" data-s="${k}" aria-label="${n} più uno">+</button></div>`}).join('')+curBox(l)+`</article>`}).join('')+'</div>';
+    STATS.map(([k,n])=>{const s=(l.stats&&l.stats[k])||stat0(l,k),mx=s.m||5,p=Math.min(s.v|0,mx);
+      return `<div class="srow"><b title="${n}">${k.toUpperCase()}</b><div class="pbar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${p}"><i style="width:${p/mx*100}%;background:${c}"></i></div><input type="number" min="0" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="v" value="${s.v|0}" aria-label="${n}: punti"><span>/</span><input type="number" min="1" inputmode="numeric" data-ps="${k}" data-id="${l.id}" data-k="m" value="${mx}" aria-label="${n}: massimo"><button class="btn" data-act="sm" data-id="${l.id}" data-s="${k}" aria-label="${n} meno uno">−</button>${p>=mx?`<button class="btn red" data-act="stu" data-id="${l.id}" data-s="${k}" aria-label="${n}: aumenta il punteggio">⬆</button>`:`<button class="btn" data-act="sp" data-id="${l.id}" data-s="${k}" aria-label="${n} più uno">+</button>`}</div>`}).join('')+curBox(l)+`</article>`}).join('')+'</div>';
 }
 function placeDetail(p){
   const dm=editing,w=p.w||1000,h0=p.h||700,src=safeSrc(tmpImg[p.id]||p.img);
@@ -1506,18 +1541,18 @@ function themeStage(){
   if(c){const x=c.offsetLeft-r.offsetLeft;if(x<r.scrollLeft+8||x+c.offsetWidth>r.scrollLeft+r.clientWidth-8)r.scrollLeft=x-r.clientWidth/2+c.offsetWidth/2}
 }
 function render(){
-  if((tab==='data'||tab==='party')&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;if(editing&&dmVia==='all'&&!cfg().allDM){editing=false;dmAuth=false;dmVia=''}const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}paintNav();$('#pageTitle').textContent=NAME[tab];document.body.classList.toggle('dm',editing);document.body.dataset.tab=tab;
+  if(tab==='data'&&!editing)tab='links';if(tab==='settings'&&!(isDM&&editing))tab='links';if(editing&&!dmOK())editing=false;if(editing&&dmVia==='all'&&!cfg().allDM){editing=false;dmAuth=false;dmVia=''}const sv=(()=>{const m=$('.mapscroll');return{x:m?m.scrollLeft:0,y:m?m.scrollTop:0,w:window.scrollY}})();const same=lastTab===tab+curPlace;lastTab=tab+curPlace;if(!(tab==='places'&&curPlace)&&mfull){mfull=false;document.body.style.overflow=''}paintNav();$('#pageTitle').textContent=NAME[tab];document.body.classList.toggle('dm',editing);document.body.dataset.tab=tab;
   const keep=($('.roster')||{}).scrollLeft||0;
   $('#view').innerHTML={links:vLinks,quests:vQuests,cal:vCal,abil:vAbil,giant:vGiant,data:vData,places:vPlaces,home:vHome,util:vUtil,dice:vDice,party:vParty,settings:vSettings,shop:vShop}[tab]();
   const ro=$('.roster');if(ro)ro.scrollLeft=keep;themeStage();if(tab==='home')$('#view').insertAdjacentHTML('beforeend',themeCard());
-  const b=$('#dmBtn');b.textContent='DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',zarLegend()+abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
+  const b=$('#dmBtn');b.textContent='DM '+(editing?'acceso':'spento');b.classList.toggle('hide',!dmOK());const gb=$('#gearBtn');if(gb)gb.classList.toggle('hide',!isDM);b.setAttribute('aria-pressed',editing);if(['abil','giant','util'].includes(tab))$('#view').insertAdjacentHTML('afterbegin',zarLegend()+qabLegend()+abilBar());if(tab==='util')$('#view').insertAdjacentHTML('afterbegin',backupCard());if(tab==='places'){bindMap();if(same){const m=$('.mapscroll');if(m){m.scrollLeft=sv.x;m.scrollTop=sv.y}window.scrollTo(0,sv.w)}}
 }
 
 /* ---------- events ---------- */
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1568,7 +1603,7 @@ document.addEventListener('click',e=>{
   else if(a==='shape'){setShape(t.dataset.s)}
   else if(a==='theme'){themePref=t.dataset.v;try{localStorage.setItem('dnd-theme',themePref)}catch(e){}applyTheme();render()}
   else if(a==='full'){toggleFull()}
-  else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||{v:0,m:5};s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
+  else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||stat0(l,k);s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
   else if(a==='addShop'){const D=S.shop=S.shop||{active:'',shops:[]};D.shops=D.shops||[];D.shops.push({id:uid(),name:'Nuovo negozio',items:[]});touch();render()}
   else if(a==='delShop'){ask('Eliminare questo negozio?').then(ok=>{if(ok){const D=S.shop;D.shops=D.shops.filter(x=>x.id!==id);if(D.active===id)D.active='';if(Array.isArray(D.actives))D.actives=D.actives.filter(x=>x!==id);touch();render()}})}
   else if(a==='addItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items=sh.items||[]).push({id:uid(),name:'',price:'',eff:''});touch();render()}}
@@ -1581,6 +1616,7 @@ document.addEventListener('click',e=>{
   else if(a==='lview'){linkView=t.dataset.v;try{localStorage.setItem('dnd-linkview',linkView)}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ovopen'){curLink=id;linkView='cards';try{localStorage.setItem('dnd-linkview','cards')}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ovtime'){lt=t.dataset.v;render()}
+  else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
@@ -1607,7 +1643,7 @@ document.addEventListener('change',e=>{
   if(d.itimg){const [sid,iid]=d.itimg.split('|'),f=t.files&&t.files[0];if(f)upItemImg(f,sid,iid);t.value='';return}
   if(t.id==='shf'||t.id==='shi'||t.id==='shs'){if(t.id==='shf')shf=t.value;else if(t.id==='shi')shi=t.value;else shs=t.value;render();return}
   if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
-  if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else l.cur[d.pc]=parseInt(v)||0;touch();render()}return}
+  if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else{const old=l.cur[d.pc],nv=parseInt(v)||0;l.cur[d.pc]=nv;l.stats=l.stats||{};const st=l.stats[d.pc]=l.stats[d.pc]||{v:0,m:5};st.m=statMax(nv);st.v=(old!==undefined&&nv>old)?0:Math.min(st.v|0,st.m)}touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
   if(t.id==='bkFile'){const f=t.files[0];t.value='';if(f)importBackup(f);return}
   if(t.id==='impfile'){const f=t.files[0];if(f)f.text().then(x=>{let o;try{o=JSON.parse(x);if(!o||typeof o!=='object'||!Array.isArray(o.links))throw 0}catch(e){const m=$('#bkMsg');if(m)m.textContent='File non valido.';return}ask('Sostituire TUTTI i dati, anche online, con quelli del file?').then(ok=>{if(ok){hold=false;takeImages(o);S=Object.assign(fresh(),o);touch();render()}})});return}
@@ -1615,7 +1651,7 @@ document.addEventListener('change',e=>{
   if(t.id&&t.id.startsWith('kc-')){(S.kc=S.kc||{})[t.id.slice(3)]=t.value;touch();render();return}
   if(t.id==='lpt'){lpt=t.value;render();return}
   if(t.dataset.pt){S.party=S.party||{};S.party.tot=S.party.tot||{};S.party.tot[t.dataset.pt]=parseInt(t.value)||0;touch();render();return}
-  if(t.dataset.ps){const l=S.links.find(x=>x.id===t.dataset.id),k=t.dataset.ps;if(l){l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||{v:0,m:5};s[t.dataset.k]=Math.max(t.dataset.k==='m'?1:0,parseInt(t.value)||0);touch();render()}return}
+  if(t.dataset.ps){const l=S.links.find(x=>x.id===t.dataset.id),k=t.dataset.ps;if(l){l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||stat0(l,k);s[t.dataset.k]=Math.max(t.dataset.k==='m'?1:0,parseInt(t.value)||0);touch();render()}return}
   if(t.dataset.cfg){if(!(isDM&&editing))return;(S.cfg=S.cfg||{})[t.dataset.cfg]=t.checked;touch();render();return}
   if(t.dataset.limg){const l=S.links.find(x=>x.id===t.dataset.limg);if(l&&t.files[0])upLinkImg(t.files[0],l);return}
   if(t.id==='afl'){afl=t.value;render();return}
