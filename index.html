@@ -513,6 +513,48 @@ details[id^="ab-"] .tag{font-family:var(--body);font-weight:800}
 .card.giant.zar .mute{color:#d6cdf5!important}
 .card.giant.zar .tag.zt{background:#b9a3ff!important;color:#1a0f3a!important;border-color:#b9a3ff!important}
 .card.giant.zar .tag:not(.zt){background:#f5f1ff;color:#1a0f3a}
+/* negozio: nomi piu' piccoli, a capo su due righe invece di essere tagliati */
+.item>summary{min-height:56px;gap:8px}
+.item>summary .an{font:800 16px/1.15 var(--body);letter-spacing:0;text-transform:none;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}
+.item>summary .tag.price{font-size:13px;padding:0 7px}
+.item>summary .ithumb{width:32px;height:32px}
+@media (max-width:360px){.item>summary .an{font-size:15px}}
+.qdone-h{margin:22px 0 10px;padding:6px 12px;background:var(--hi);border-left:8px solid var(--mute);color:var(--mute)}
+.q-done{filter:saturate(.3);opacity:.9}
+.q-done h3{text-decoration:line-through;text-decoration-thickness:2px}
+.q-done.q-pri::after,.q-done.q-sec::after{content:"✔";color:#3a9a5a;opacity:.5}
+.qrow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qed .fld{margin:6px 0}
+.qed>summary{flex-wrap:nowrap}
+details.adv{margin:8px 0;border:2px dashed var(--ink);padding:2px 10px 8px}
+details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;align-items:center}
+.vtog{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.ovsum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.chip{border:2px solid var(--ink);padding:2px 10px;font-weight:800;background:var(--hi)}
+.chip.ready{background:var(--acc);color:var(--on)}
+.ovleg{display:flex;gap:12px;flex-wrap:wrap;font-weight:700;color:var(--mute);margin:4px 0 8px}
+.ovh{margin:16px 0 8px}.ovh small{color:var(--mute)}
+.ovgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.ov{display:grid;grid-template-columns:44px 1fr auto auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border:3px solid var(--ink);border-left:10px solid var(--c);background-color:var(--paper);color:var(--ink);cursor:pointer;font:inherit;min-height:64px}
+.ov.ready{box-shadow:0 0 0 3px var(--c),4px 4px 0 var(--sh,var(--ink))}
+.ov.maxed{opacity:.85}
+.ovav{width:44px;height:44px;border-radius:50%;background:var(--c);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:20px;overflow:hidden}
+.ovav img{width:100%;height:100%;object-fit:cover}
+.ovmain{min-width:0;display:grid;gap:3px}
+.ovtop{display:flex;gap:6px;align-items:center;min-width:0}
+.ovname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.ovbar{height:10px;border:2px solid var(--ink);background:var(--hi);display:block}
+.ovbar i{display:block;height:100%;background:var(--c)}
+.ovst{font-size:13px;color:var(--mute);font-weight:700}
+.ovlv{font-weight:800;font-size:22px;line-height:1;text-align:center}
+.ovlv small{display:block;font-size:11px;color:var(--mute)}
+.ovtime{display:grid;place-items:center;font-size:22px;min-width:46px;line-height:1.1}
+.ovtime small{font-size:11px;font-weight:800;color:var(--mute);text-align:center}
+.ov.t-mattino{background-image:linear-gradient(90deg,rgba(255,190,70,.22),transparent 55%)}
+.ov.t-sera{background-image:linear-gradient(90deg,rgba(100,90,220,.22),transparent 55%)}
+.ov.t-entrambi{background-image:linear-gradient(90deg,rgba(255,190,70,.20),rgba(100,90,220,.20))}
+@media (max-width:360px){.ovtime small{display:none}.ov{gap:8px;padding:8px}}
+.qed>summary .an{font:800 16px/1.15 var(--body);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 </style>
 </head>
 <body>
@@ -545,7 +587,7 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
 
 function fresh(){return{today:'2024-09-02',
-  links:ARC.map((a,i)=>({id:uid(),arc:ROM[i]+' · '+a,name:'',rank:0,prog:0,max:5,lv:Array(10).fill(''),pre:false,notes:'',show:false})),
+  links:ARC.map((a,i)=>({id:uid(),arc:ROM[i]+' · '+a,name:'',rank:0,prog:1,max:1,lv:Array(10).fill(''),pre:false,notes:'',show:false})),
   quests:[],days:{},abil:[],places:[],home:{title:'Benvenuti, avventurieri',welcome:'',recapTitle:'Cosa è successo nella scorsa sessione',recapDate:'',recap:'',rules:[]}}}
 let S=fresh();
 let isDM=true,editing=false;
@@ -908,11 +950,29 @@ function bioDM(l){
   <div class="fld"><small>Immagine da indirizzo web (in alternativa al caricamento)</small><input data-k="img" data-id="${l.id}" data-c="links" data-r="1" value="${esc((l.img||'').startsWith('fs:')?'':l.img||'')}" placeholder="${(l.img||'').startsWith('fs:')?'Immagine caricata':'https://…'}"></div>
   ${stkUp(l)}${lvHTML(l)}<label class="row"><input type="checkbox" data-a="pre" data-id="${l.id}" ${l.pre?'checked':''}> Mostra ai giocatori anche i livelli futuri</label>${eyeRow(l)}<button class="btn" data-act="del" data-c="links" data-id="${l.id}">Elimina</button>`;
 }
+const LVSTD=[0,1,1,2,2,3,4,5,6,6]; /* barretta del livello attuale: quanti punti per salire (Lv0 = 1 gia' piena) */
+const stdBar=r=>{const m=LVSTD[Math.min(9,Math.max(0,r))];return m===0?{max:1,prog:1}:{max:m,prog:0}};
+let linkView=(()=>{try{return localStorage.getItem('dnd-linkview')||'cards'}catch(e){return 'cards'}})();
+const TIMEI={mattino:['🌅','Mattina'],sera:['🌙','Sera'],entrambi:['🌗','Mattina e sera']};
+function viewToggle(){return `<div class="vtog" role="group" aria-label="Modalità di visualizzazione"><button class="btn ${linkView==='cards'?'red':''}" data-act="lview" data-v="cards" aria-pressed="${linkView==='cards'}">👤 Schede</button><button class="btn ${linkView==='overview'?'red':''}" data-act="lview" data-v="overview" aria-pressed="${linkView==='overview'}">📊 Quadro generale</button></div>`}
+function ovRow(l){const mx=l.max||5,pr=Math.min(l.prog|0,mx),mxd=l.rank>=10,ready=!mxd&&pr>=mx,c=lift(pc(l)),m=imgSrc(l),T=TIMEI[l.time];
+  const st=mxd?'★ Livello massimo':ready?'⬆ Pronto al level up':`mancano ${mx-pr}`;
+  return `<button class="ov ${ready?'ready':''} ${mxd?'maxed':''} t-${l.time||'none'}" data-act="ovopen" data-id="${l.id}" style="--c:${c};--on:${textOn(c)}" aria-label="${esc(l.name||l.arc)}: livello ${l.rank}, ${st}"><span class="ovav">${m?`<img src="${esc(m)}" alt="">`:esc((l.name||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="ovmain"><span class="ovtop"><b class="ovname">${esc(l.name||l.arc)}</b>${l.party?'<i class="ovp" title="Party">🎭</i>':''}</span><span class="ovbar"><i style="width:${mxd?100:pr/mx*100}%"></i></span><span class="ovst">${st}${mxd?'':` · ${pr}/${mx}`}</span></span><span class="ovlv"><small>Lv</small>${l.rank}</span><span class="ovtime" title="${T?T[1]:'Momento non indicato'}">${T?`${T[0]}<small>${T[1]}</small>`:'<small>—</small>'}</span></button>`}
+function vOverview(items){
+  const isMax=l=>l.rank>=10,isReady=l=>!isMax(l)&&(l.prog|0)>=(l.max||5);
+  const R=items.filter(isReady),M=items.filter(isMax);let P=items.filter(l=>!isMax(l)&&!isReady(l));
+  if(lo==='ord')P=P.sort((a,b)=>((a.max||5)-(a.prog|0))-((b.max||5)-(b.prog|0)));
+  const tc=(v,t)=>`<button class="btn ${lt===v?'red':''}" data-act="ovtime" data-v="${v}" aria-pressed="${lt===v}">${t}</button>`;
+  const sec=(t,arr)=>arr.length?`<h3 class="ovh">${t} <small>(${arr.length})</small></h3><div class="ovgrid">${arr.map(ovRow).join('')}</div>`:'';
+  return `<div class="ovsum"><span class="chip ready">⬆ Pronti: <b>${R.length}</b></span><span class="chip">⏳ In corso: <b>${P.length}</b></span><span class="chip">★ Livello max: <b>${M.length}</b></span></div>
+<div class="tools ovt">${tc('','Tutti')}${tc('mattino','🌅 Mattina')}${tc('sera','🌙 Sera')}</div>
+<div class="ovleg"><span>Momento:</span><span>🌅 Mattina</span><span>🌙 Sera</span><span>🌗 Mattina e sera</span></div>`+sec('⬆ Pronti al level up',R)+sec('⏳ Da far crescere',P)+sec('★ Livello massimo',M)}
 function vLinks(){
   const q=fold(lq.trim());const items=sortLinks(vis(S.links).filter(l=>(!lt||l.time===lt||l.time==='entrambi')&&(!q||linkText(l).includes(q))&&linkAdvOk(l)));
   linkIds=items.map(l=>l.id);
-  let h=`<details class="card fbar finder" data-lv="find" ${openLv.has('find')?'open':''}><summary>🔎 Cerca e filtra${q||lt?' (attivo)':''}</summary>${linkTools()}</details>`+(editing?'<div class="tools"><button class="btn red" data-act="addLink">+ Aggiungi social link</button><span class="mute">'+S.links.length+' social link. Spunta “Visibile” per mostrarli ai giocatori.</span></div>':'');
+  let h=viewToggle()+`<details class="card fbar finder" data-lv="find" ${openLv.has('find')?'open':''}><summary>🔎 Cerca e filtra${q||lt?' (attivo)':''}</summary>${linkTools()}</details>`+(editing?'<div class="tools"><button class="btn red" data-act="addLink">+ Aggiungi social link</button><span class="mute">'+S.links.length+' social link. Spunta “Visibile” per mostrarli ai giocatori.</span></div>':'');
   if(!items.length)return h+'<p class="empty-msg">'+((q||lt)?'Nessun risultato per questa ricerca.':'Nessun legame ancora rivelato.')+'</p>';
+  if(linkView==='overview')return h+vOverview(items);
   if(!linkIds.includes(curLink))curLink=linkIds[0];
   const i=linkIds.indexOf(curLink),l=items[i],c=pc(l),src=imgSrc(l),many=items.length>1;
   const initial=x=>esc((x.name||'?').trim().charAt(0).toUpperCase()||'?');
@@ -1038,22 +1098,28 @@ function vQuests(){
    `<input type="search" id="qs" placeholder="Cerca quest per nome" value="${esc(qq)}" aria-label="Cerca quest" style="flex:1;min-width:160px"><select id="qf" aria-label="Tipo"><option value="all">Tutte</option><option value="primaria" ${qFilter==='primaria'?'selected':''}>Primarie</option><option value="secondaria" ${qFilter==='secondaria'?'selected':''}>Secondarie</option></select>
    <select id="qp" aria-label="Luogo"><option value="">Tutti i luoghi</option>${places.map(p=>`<option ${qPlace===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>`;
   if(!items.length)return h+'<p class="empty-msg">Nessuna quest da mostrare.</p>';
-  items.sort((a,b)=>(a.type===b.type?0:a.type==='primaria'?-1:1));
-  return h+'<div class="grid">'+items.map(q=>{
-    if(!editing)return `<article class="card q-${q.type==='primaria'?'pri':'sec'}" id="q-${q.id}">${qBadge(q)}<span class="tag">${esc(q.status)}</span><h3>${esc(q.title)}</h3>${qRel(q)}${rtd(q.desc)}${(q.rew||'').trim()?`<div class="cond"><b>🎁 Ricompense</b>${rtd(q.rew)}</div>`:''}${rewAbHTML(q)}${placesOf(q).map(placeTag).join('')}</article>`;
+  const ord=(a,b)=>(a.type===b.type?0:a.type==='primaria'?-1:1);
+  const act=items.filter(q=>q.status!=='completata').sort(ord),done=items.filter(q=>q.status==='completata').sort(ord);
+  const card=q=>{
+    const dn=q.status==='completata'?' q-done':'';
+    if(!editing)return `<article class="card q-${q.type==='primaria'?'pri':'sec'}${dn}" id="q-${q.id}">${qBadge(q)}<span class="tag">${dn?'✔ ':''}${esc(q.status)}</span><h3>${esc(q.title)}</h3>${qRel(q)}${rtd(q.desc)}${(q.rew||'').trim()?`<div class="cond"><b>🎁 Ricompense</b>${rtd(q.rew)}</div>`:''}${rewAbHTML(q)}${placesOf(q).map(placeTag).join('')}</article>`;
     const sel=(k,opts)=>`<select data-k="${k}" data-id="${q.id}" data-c="quests" data-r="1">${opts.map(o=>`<option ${q[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
-    return `<article class="card q-${q.type==='primaria'?'pri':'sec'} ${q.show?'':'hid'}" id="q-${q.id}">${qBadge(q)}
+    return `<details class="card q-${q.type==='primaria'?'pri':'sec'} ${q.show?'':'hid'}${dn} compact qed" id="q-${q.id}" data-lv="qe${q.id}" ${openLv.has('qe'+q.id)?'open':''}><summary>${qBadge(q)}<span class="an">${esc(q.title||'Senza titolo')}</span><span class="tag">${dn?'✔ ':''}${esc(q.status)}</span></summary>
       <div class="fld"><small>Titolo</small><input data-k="title" data-id="${q.id}" data-c="quests" value="${esc(q.title)}"></div>
-      <div class="fld"><small>Tipo</small>${sel('type',['primaria','secondaria'])}</div>
-      <div class="fld"><small>Stato</small>${sel('status',['attiva','completata','fallita','sospesa'])}</div>
-      <div class="fld"><small>Continuazione di (quest già esistente)</small><select data-k="prev" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.quests.filter(x=>x.id!==q.id).map(x=>`<option value="${x.id}" ${q.prev===x.id?'selected':''}>${esc(x.title||'Senza titolo')}</option>`).join('')}</select></div>
+      <div class="qrow2"><div class="fld"><small>Tipo</small>${sel('type',['primaria','secondaria'])}</div><div class="fld"><small>Stato</small>${sel('status',['attiva','completata','fallita','sospesa'])}</div></div>
       <div class="fld"><small>Descrizione</small><textarea data-k="desc" data-id="${q.id}" data-c="quests">${esc(q.desc)}</textarea></div>
-      <div class="fld"><small>Luoghi (separati da virgola)</small><input data-k="places" data-id="${q.id}" data-c="quests" value="${esc(q.places)}"></div>
-      <div class="fld"><small>Ricompensa: abilità (sempre legata a un social link)</small><select data-k="rewAb" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.abil.filter(a=>a.link).map(a=>`<option value="${a.id}" ${q.rewAb===a.id?'selected':''}>${esc(a.name)} · ${esc(linkName(a.link))} Liv. ${a.rank}</option>`).join('')}</select>
-        <div class="tools"><select id="nqLink" aria-label="Social link della nuova abilità">${S.links.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="newQAb" data-id="${q.id}">+ Crea abilità ricompensa</button></div></div>
-      <div class="fld"><small>Ricompense possibili (nota, visibile ai giocatori se compilata)</small><textarea data-k="rew" data-id="${q.id}" data-c="quests">${esc(q.rew||'')}</textarea></div>
-      ${eyeRow(q)}<button class="btn" data-act="del" data-c="quests" data-id="${q.id}">Elimina</button></article>`}).join('')+'</div>';
-}
+      ${eyeRow(q)}
+      <details class="adv" data-lv="qa${q.id}" ${openLv.has('qa'+q.id)?'open':''}><summary>⚙️ Opzioni avanzate</summary>
+        <div class="fld"><small>Continuazione di (quest già esistente)</small><select data-k="prev" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.quests.filter(x=>x.id!==q.id).map(x=>`<option value="${x.id}" ${q.prev===x.id?'selected':''}>${esc(x.title||'Senza titolo')}</option>`).join('')}</select></div>
+        <div class="fld"><small>Luoghi (separati da virgola)</small><input data-k="places" data-id="${q.id}" data-c="quests" value="${esc(q.places)}"></div>
+        <div class="fld"><small>Ricompensa: abilità (sempre legata a un social link)</small><select data-k="rewAb" data-id="${q.id}" data-c="quests" data-r="1"><option value="">— nessuna —</option>${S.abil.filter(a=>a.link).map(a=>`<option value="${a.id}" ${q.rewAb===a.id?'selected':''}>${esc(a.name)} · ${esc(linkName(a.link))} Liv. ${a.rank}</option>`).join('')}</select>
+          <div class="tools"><select id="nqLink" aria-label="Social link della nuova abilità">${S.links.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="newQAb" data-id="${q.id}">+ Crea abilità ricompensa</button></div></div>
+        <div class="fld"><small>Ricompense possibili (nota, visibile ai giocatori se compilata)</small><textarea data-k="rew" data-id="${q.id}" data-c="quests">${esc(q.rew||'')}</textarea></div>
+        <button class="btn" data-act="del" data-c="quests" data-id="${q.id}">Elimina quest</button>
+      </details></details>`};
+  let out=h+(act.length?'<div class="grid">'+act.map(card).join('')+'</div>':'');
+  if(done.length)out+=`<h3 class="qdone-h">✔ Quest completate (${done.length})</h3><div class="grid">${done.map(card).join('')}</div>`;
+  return out}
 
 function vCal(){
   const {y,m}=cal;const first=(new Date(y,m,1).getDay()+6)%7;const n=new Date(y,m+1,0).getDate();
@@ -1462,11 +1528,11 @@ document.addEventListener('click',e=>{
   else if(a==='lnext'){stepLink(1)}
   else if(a==='lpick'){setLink(id,linkIds.indexOf(id)>linkIds.indexOf(curLink)?1:-1)}
   else if(a==='swatch'){const l=find('links',id);l.pcol=t.dataset.col;touch();render()}
-  else if(a==='rank'){const l=find('links',id),n=+t.dataset.n;l.rank=(l.rank===n)?n-1:n;touch();render()}
-  else if(a==='addLink'){curLink=uid();S.links.push({id:curLink,arc:'Nuovo arcano',name:'',rank:0,prog:0,max:5,lv:Array(10).fill(''),pre:false,notes:'',show:false});touch();render()}
+  else if(a==='rank'){const l=find('links',id),n=+t.dataset.n;l.rank=(l.rank===n)?n-1:n;Object.assign(l,stdBar(l.rank));touch();render()}
+  else if(a==='addLink'){curLink=uid();S.links.push({id:curLink,arc:'Nuovo arcano',name:'',rank:0,prog:1,max:1,lv:Array(10).fill(''),pre:false,notes:'',show:false});touch();render()}
   else if(a==='pp'){const l=find('links',id);l.prog=Math.min((l.prog|0)+1,l.max||5);touch();render()}
   else if(a==='pm'){const l=find('links',id);l.prog=Math.max((l.prog|0)-1,0);touch();render()}
-  else if(a==='lvl'){const l=find('links',id);l.rank=Math.min(10,l.rank+1);l.prog=0;touch();render()}
+  else if(a==='lvl'){const l=find('links',id);l.rank=Math.min(10,l.rank+1);Object.assign(l,stdBar(l.rank));touch();render()}
   else if(a==='addQuest'){S.quests.unshift({id:uid(),type:'primaria',title:'Nuova quest',desc:'',places:'',status:'attiva',show:false});touch();render()}
   else if(a==='addAbil'||a==='addGiant'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:'',rank:1,giant:a==='addGiant',show:false});touch();render()}
   else if(a==='del'){const c0=t.dataset.c;ask('Eliminare definitivamente?').then(ok=>{if(ok){S[c0]=S[c0].filter(x=>x.id!==id);touch();render()}})}
@@ -1512,6 +1578,9 @@ document.addEventListener('click',e=>{
   else if(a==='resetSh'){shq=shf=shi=shs='';render()}
   else if(a==='shApply'){const sh=(S.shop||{}).shops||[];sh.forEach(x=>{if(!shf||x.id===shf)x.items=sortItems(x.items||[],shs)});shs='';touch();render();say('Ordine applicato.')}
   else if(a==='rmItImg'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),it=sh&&(sh.items||[]).find(x=>x.id===t.dataset.iid);if(it){it.img='';touch();render()}}
+  else if(a==='lview'){linkView=t.dataset.v;try{localStorage.setItem('dnd-linkview',linkView)}catch(e){}render();window.scrollTo(0,0)}
+  else if(a==='ovopen'){curLink=id;linkView='cards';try{localStorage.setItem('dnd-linkview','cards')}catch(e){}render();window.scrollTo(0,0)}
+  else if(a==='ovtime'){lt=t.dataset.v;render()}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
