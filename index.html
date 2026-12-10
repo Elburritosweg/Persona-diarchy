@@ -567,6 +567,14 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 .stt{width:100%;border-collapse:collapse;max-width:360px}
 .stt th,.stt td{padding:3px 8px;border-top:1px dashed var(--ink);text-align:center}
 .statref>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+.qtagb{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;background:var(--acc);color:var(--on);border:2px solid var(--ink);cursor:pointer;z-index:2;pointer-events:auto}
+.qtagb.hidq{opacity:.55;border-style:dashed}
+.qtagb::after{content:"";position:absolute;inset:-8px}
+.qdlg{max-width:440px}
+.qdlg h3{margin:0 0 8px}
+.qopts{margin:8px 0 12px;padding-left:2em;font-weight:700;line-height:1.5}
+.qopts li{margin:4px 0;padding-left:4px}
+.qopts li::marker{font-weight:800;color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1140,6 +1148,17 @@ function vQuests(){
   if(done.length)out+=`<h3 class="qdone-h">✔ Quest completate (${done.length})</h3><div class="grid">${done.map(card).join('')}</div>`;
   return out}
 
+const dayQ=e=>e&&e.q&&e.q.type&&(editing||e.q.show)?e.q:null;
+const dayQTag=(e,k)=>dayQ(e)?`<span class="qtagb ${e.q.show?'':'hidq'}" data-act="qtag" data-d="${k}" role="img" aria-label="Domanda del giorno">❓</span>`:'';
+const dayQBtn=(e,k)=>dayQ(e)?`<div class="tools"><button class="btn red" data-act="qtag" data-d="${k}">❓ Apri la domanda</button></div>`:'';
+function showDayQ(k){const e=S.days[k],q=dayQ(e);if(!q)return;
+  const o=document.createElement('div');o.className='ovl';
+  const opts=q.type==='choice'?`<ol class="qopts" type="A">${(q.opts||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p class="mute">Domanda aperta</p>';
+  o.innerHTML=`<div class="dlg qdlg" role="dialog" aria-modal="true" aria-label="Domanda del giorno"><h3>❓ ${+k.slice(8)} ${MESI[+k.slice(5,7)-1]}</h3>${rtd(q.text||'(domanda non ancora scritta)')}${opts}<div class="tools"><button class="btn red" data-q="0">Chiudi</button></div></div>`;
+  const done=()=>o.remove();
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-q]'))done()});
+  o.addEventListener('keydown',e=>{if(e.key==='Escape')done()});
+  document.body.appendChild(o);o.querySelector('[data-q]').focus()}
 function vCal(){
   const {y,m}=cal;const first=(new Date(y,m,1).getDay()+6)%7;const n=new Date(y,m+1,0).getDate();
   const idx=(y-START[0])*12+m-START[1];
@@ -1148,7 +1167,7 @@ function vCal(){
   for(let i=0;i<first;i++)h+='<div class="day empty"></div>';
   for(let d=1;d<=n;d++){
     const k=iso(y,m,d),ev=S.days[k]&&(editing||S.days[k].show)&&S.days[k].t,e0=S.days[k],sk=e0&&(editing||e0.show)?(e0.stk||[]):[];
-    h+=`<button class="day ${k===S.today?'today':''} ${k<S.today?'past':''} ${ev?'ev':''} ${k===selDay?'sel':''}" data-act="day" data-d="${k}">${d}${stkCells(sk)}</button>`}
+    h+=`<button class="day ${k===S.today?'today':''} ${k<S.today?'past':''} ${ev?'ev':''} ${k===selDay?'sel':''}" data-act="day" data-d="${k}">${d}${dayQTag(e0,k)}${stkCells(sk)}</button>`}
   h+='</div>';
   if(selDay&&selDay.slice(0,7)===y+'-'+pad(m+1)){
     const e=S.days[selDay]||{t:'',show:false};
@@ -1156,9 +1175,14 @@ function vCal(){
     if(editing)h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>
       <div class="fld"><small>Evento / nota del giorno</small><textarea id="dayT">${esc(e.t)}</textarea></div>
       <div class="fld"><small>Sticker (membri del party)</small><div class="stkpick" id="dayStk">${S.links.filter(l=>l.party).map(l=>`<label class="stkopt"><input type="checkbox" data-stkd="${l.id}" ${(e.stk||[]).includes(l.id)?'checked':''}>${stkHTML(l)}<span>${esc(l.name||l.arc)}</span></label>`).join('')||'<span class="mute">Nessun membro del party: spunta “Membro del party” in un social link.</span>'}</div></div>
+      <details class="adv" data-lv="dq" ${openLv.has('dq')||(e.q&&e.q.type)?'open':''}><summary>❓ Domanda speciale del giorno</summary>
+        <div class="fld"><small>Tipo</small><select id="dayQT"><option value="">Nessuna</option><option value="open" ${e.q&&e.q.type==='open'?'selected':''}>Domanda aperta</option><option value="choice" ${e.q&&e.q.type==='choice'?'selected':''}>Scelta multipla</option></select></div>
+        <div class="fld"><small>Domanda</small><textarea id="dayQX">${esc((e.q&&e.q.text)||'')}</textarea></div>
+        <div class="fld"><small>Risposte possibili (una per riga, solo per la scelta multipla)</small><textarea id="dayQO">${esc(((e.q&&e.q.opts)||[]).join('\n'))}</textarea></div>
+        <label class="row"><input type="checkbox" id="dayQS" ${e.q&&e.q.show?'checked':''}> Mostra il tag ❓ ai giocatori</label></details>
       <label class="row"><input type="checkbox" id="dayS" ${e.show?'checked':''}> Visibile ai giocatori</label>
       <div class="tools"><button class="btn red" data-act="setToday">Imposta come oggi</button><button class="btn" data-act="saveDay">Salva giorno</button></div></div>`;
-    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>${e.show&&e.t?rtd(e.t):'<p><span class="mute">Nessun evento noto.</span></p>'}${e.show?stkRow(e.stk):''}</div>`;
+    else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>${e.show&&e.t?rtd(e.t):'<p><span class="mute">Nessun evento noto.</span></p>'}${e.show?stkRow(e.stk):''}${dayQBtn(e,selDay)}</div>`;
   }
   const t=S.today;h+=`<div class="tools"><button class="btn" data-act="goToday">📍 Vai a oggi</button></div><p class="mute">Oggi in campagna: <b>${+t.slice(8)} ${MESI[+t.slice(5,7)-1]} ${t.slice(0,4)}</b></p>`;
   return h;
@@ -1364,7 +1388,7 @@ ${quickHTML()}
 }
 function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
-  for(const k in c.days)if(!c.days[k].show)delete c.days[k];return c}
+  for(const k in c.days){const d=c.days[k];if(!d.show){delete d.t;delete d.stk}if(d.q&&!d.q.show)delete d.q;if(!d.show&&!d.q)delete c.days[k]}return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
 <p>Il <b>backup completo</b> comprende tutto: social link (con condizioni e ricompense), abilità, quest, luoghi con token e disegni, calendario e Home. Le immagini dei personaggi caricate dal dispositivo sono incluse; le mappe no.</p><p>La campagna si salva da sola su Firestore. “Esporta versione giocatori” contiene solo ciò che hai reso visibile; “Esporta tutto” è il tuo backup completo con le parti segrete.</p>
 <div class="tools"><button class="btn red" data-act="dlAll">⬇ Scarica backup completo (file)</button><button class="btn" data-act="dlPl">⬇ Scarica la versione giocatori (senza segreti)</button><label class="btn" style="display:inline-flex;align-items:center">⬆ Carica backup da file<input type="file" id="impfile" accept=".json,application/json" style="display:none"></label></div><p class="mute" id="bkMsg" role="status"></p>
@@ -1574,7 +1598,7 @@ document.addEventListener('click',e=>{
   else if(a==='prev'||a==='next'){cal.m+=a==='next'?1:-1;if(cal.m>11){cal.m=0;cal.y++}if(cal.m<0){cal.m=11;cal.y--}render()}
   else if(a==='day'){selDay=t.dataset.d;render()}
   else if(a==='setToday'){S.today=selDay;touch();render()}
-  else if(a==='saveDay'){const tx=$('#dayT').value.trim(),stk=[...document.querySelectorAll('[data-stkd]:checked')].map(x=>x.dataset.stkd);if(tx||stk.length)S.days[selDay]={t:tx,show:$('#dayS').checked,stk};else delete S.days[selDay];touch();render()}
+  else if(a==='saveDay'){const tx=$('#dayT').value.trim(),stk=[...document.querySelectorAll('[data-stkd]:checked')].map(x=>x.dataset.stkd);const qt=$('#dayQT').value,q=qt?{type:qt,text:$('#dayQX').value.trim(),opts:qt==='choice'?$('#dayQO').value.split('\n').map(x=>x.trim()).filter(Boolean):[],show:$('#dayQS').checked}:null;if(tx||stk.length||q){const d={t:tx,show:$('#dayS').checked,stk};if(q)d.q=q;S.days[selDay]=d}else delete S.days[selDay];touch();render()}
   else if(a==='dir'){aDir*=-1;render()}
   else if(a==='addUtil'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:'',rank:1,giant:false,util:true,show:false});touch();render()}
   else if(a==='goAbil'){const ab=S.abil.find(x=>x.id===id);if(ab){aq=afl=alv=aty=astate=awl=abl=afx='';tab=ab.giant?'giant':'abil';openLv.add(id);render();const el=document.getElementById('ab-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}}
@@ -1617,6 +1641,7 @@ document.addEventListener('click',e=>{
   else if(a==='ovopen'){curLink=id;linkView='cards';try{localStorage.setItem('dnd-linkview','cards')}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ovtime'){lt=t.dataset.v;render()}
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
+  else if(a==='qtag'){showDayQ(t.dataset.d)}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
