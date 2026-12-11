@@ -575,6 +575,16 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 .qopts{margin:8px 0 12px;padding-left:2em;font-weight:700;line-height:1.5}
 .qopts li{margin:4px 0;padding-left:4px}
 .qopts li::marker{font-weight:800;color:var(--acc)}
+/* calendario su schermi larghi: calendario a sinistra, dettagli del giorno a destra */
+.calside .ph{display:none}
+@media (min-width:1000px){
+  .calwrap{display:grid;grid-template-columns:minmax(0,760px) minmax(320px,1fr);gap:28px;align-items:start}
+  .calside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .calside .ph{display:block;margin-top:40px;text-align:center}
+  .calside>.card:first-child{margin-top:0!important}
+}
+@media (min-width:700px){.qtagb{width:32px;height:32px;font-size:18px;top:4px;right:4px}}
+@media (max-width:560px){.trow{grid-template-columns:1fr 1fr}.trow>span,.trow>select{grid-column:1/-1}.trow label.row{min-width:0;flex-wrap:wrap}.trow input[type=range]{width:100%;min-width:0}}
 </style>
 </head>
 <body>
@@ -1168,7 +1178,7 @@ function vCal(){
   for(let d=1;d<=n;d++){
     const k=iso(y,m,d),ev=S.days[k]&&(editing||S.days[k].show)&&S.days[k].t,e0=S.days[k],sk=e0&&(editing||e0.show)?(e0.stk||[]):[];
     h+=`<button class="day ${k===S.today?'today':''} ${k<S.today?'past':''} ${ev?'ev':''} ${k===selDay?'sel':''}" data-act="day" data-d="${k}">${d}${dayQTag(e0,k)}${stkCells(sk)}</button>`}
-  h+='</div>';
+  h+='</div>';const calH=h;h='';
   if(selDay&&selDay.slice(0,7)===y+'-'+pad(m+1)){
     const e=S.days[selDay]||{t:'',show:false};
     const pretty=+selDay.slice(8)+' '+MESI[+selDay.slice(5,7)-1];
@@ -1184,8 +1194,8 @@ function vCal(){
       <div class="tools"><button class="btn red" data-act="setToday">Imposta come oggi</button><button class="btn" data-act="saveDay">Salva giorno</button></div></div>`;
     else h+=`<div class="card" style="margin-top:14px"><h3>${pretty}</h3>${e.show&&e.t?rtd(e.t):'<p><span class="mute">Nessun evento noto.</span></p>'}${e.show?stkRow(e.stk):''}${dayQBtn(e,selDay)}</div>`;
   }
-  const t=S.today;h+=`<div class="tools"><button class="btn" data-act="goToday">📍 Vai a oggi</button></div><p class="mute">Oggi in campagna: <b>${+t.slice(8)} ${MESI[+t.slice(5,7)-1]} ${t.slice(0,4)}</b></p>`;
-  return h;
+  const t=S.today,foot=`<div class="tools"><button class="btn" data-act="goToday">📍 Vai a oggi</button></div><p class="mute">Oggi in campagna: <b>${+t.slice(8)} ${MESI[+t.slice(5,7)-1]} ${t.slice(0,4)}</b></p>`;
+  return `<div class="calwrap"><div class="calmain">${calH}${foot}</div><div class="calside">${h||'<p class="mute ph">Seleziona un giorno per vedere note, sticker e domanda.</p>'}</div></div>`;
 }
 
 const SORTS={name:'Nome',link:'Social Link',rank:'Livello richiesto',show:'Visibilità'};
@@ -1204,6 +1214,7 @@ function abilCards(list,big,cmp){const det=true;
       <label class="row"><input type="checkbox" data-a="util" data-id="${a.id}" ${a.util?'checked':''}> Utilità (utile anche fuori dal normale D&amp;D)</label>
       ${eyeRow(a)}<button class="btn" data-act="del" data-c="abil" data-id="${a.id}">Elimina</button></${det?'details':'article'}>`}).join('')+'</div>';
 }
+const aflLink=()=>afl&&S.links.some(l=>l.id===afl)?afl:'';
 let aq='',afl='',alv='',aty='',astate='',lst='',lmin='',lab='',lvs='',ldir=1,tipSeed=Math.random(),lwl='',lbl='',lwm='any',awl='',abl='',awm='any',afx='';
 const terms=s=>String(s).split(/[,;\n]/).map(x=>fold(x.trim())).filter(Boolean);
 function wbOk(text,wl,bl,mode){const t=fold(text),W=terms(wl),B=terms(bl);
@@ -1593,14 +1604,14 @@ document.addEventListener('click',e=>{
   else if(a==='pm'){const l=find('links',id);l.prog=Math.max((l.prog|0)-1,0);touch();render()}
   else if(a==='lvl'){const l=find('links',id);l.rank=Math.min(10,l.rank+1);Object.assign(l,stdBar(l.rank));touch();render()}
   else if(a==='addQuest'){S.quests.unshift({id:uid(),type:'primaria',title:'Nuova quest',desc:'',places:'',status:'attiva',show:false});touch();render()}
-  else if(a==='addAbil'||a==='addGiant'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:'',rank:1,giant:a==='addGiant',show:false});touch();render()}
+  else if(a==='addAbil'||a==='addGiant'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:aflLink(),rank:1,giant:a==='addGiant',show:false});openLv.add(S.abil[S.abil.length-1].id);touch();render()}
   else if(a==='del'){const c0=t.dataset.c;ask('Eliminare definitivamente?').then(ok=>{if(ok){S[c0]=S[c0].filter(x=>x.id!==id);touch();render()}})}
   else if(a==='prev'||a==='next'){cal.m+=a==='next'?1:-1;if(cal.m>11){cal.m=0;cal.y++}if(cal.m<0){cal.m=11;cal.y--}render()}
-  else if(a==='day'){selDay=t.dataset.d;render()}
+  else if(a==='day'){selDay=t.dataset.d;render();if(innerWidth<1000){const c=$('.calside');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'})}}
   else if(a==='setToday'){S.today=selDay;touch();render()}
   else if(a==='saveDay'){const tx=$('#dayT').value.trim(),stk=[...document.querySelectorAll('[data-stkd]:checked')].map(x=>x.dataset.stkd);const qt=$('#dayQT').value,q=qt?{type:qt,text:$('#dayQX').value.trim(),opts:qt==='choice'?$('#dayQO').value.split('\n').map(x=>x.trim()).filter(Boolean):[],show:$('#dayQS').checked}:null;if(tx||stk.length||q){const d={t:tx,show:$('#dayS').checked,stk};if(q)d.q=q;S.days[selDay]=d}else delete S.days[selDay];touch();render()}
   else if(a==='dir'){aDir*=-1;render()}
-  else if(a==='addUtil'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:'',rank:1,giant:false,util:true,show:false});touch();render()}
+  else if(a==='addUtil'){S.abil.push({id:uid(),name:'Nuova abilità',desc:'',link:aflLink(),rank:1,giant:false,util:true,show:false});touch();render()}
   else if(a==='goAbil'){const ab=S.abil.find(x=>x.id===id);if(ab){aq=afl=alv=aty=astate=awl=abl=afx='';tab=ab.giant?'giant':'abil';openLv.add(id);render();const el=document.getElementById('ab-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}}
   else if(a==='ldir'){ldir*=-1;render()}
   else if(a==='resetL'){lq='';lt='';lo='ord';lst='';lmin='';lab='';lvs='';ldir=1;lwl='';lbl='';lwm='any';lpt='';render()}
