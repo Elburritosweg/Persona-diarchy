@@ -585,6 +585,14 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 }
 @media (min-width:700px){.qtagb{width:32px;height:32px;font-size:18px;top:4px;right:4px}}
 @media (max-width:560px){.trow{grid-template-columns:1fr 1fr}.trow>span,.trow>select{grid-column:1/-1}.trow label.row{min-width:0;flex-wrap:wrap}.trow input[type=range]{width:100%;min-width:0}}
+.ovitem{position:relative}
+.ovgrid{align-items:start}
+.ovkey{position:absolute;left:50px;bottom:3px;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:#e0a24a;color:#130d1c;font-size:14px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;z-index:2}
+.ovkey[aria-expanded=true]{background:var(--deep);color:#e0a24a}
+.ovkey::after{content:"";position:absolute;inset:-8px}
+.ovcond{margin:-3px 0 0;padding:10px 12px;border:3px solid var(--ink);border-top:0;background:color-mix(in srgb,#e0a24a 14%,var(--paper));font-size:15px}
+.ovcond b{display:block;margin-bottom:4px}
+.ovrow{position:relative}
 </style>
 </head>
 <body>
@@ -988,7 +996,12 @@ const stdBar=r=>{const m=LVSTD[Math.min(9,Math.max(0,r))];return m===0?{max:1,pr
 let linkView=(()=>{try{return localStorage.getItem('dnd-linkview')||'cards'}catch(e){return 'cards'}})();
 const TIMEI={mattino:['🌅','Mattina'],sera:['🌙','Sera'],entrambi:['🌗','Mattina e sera']};
 function viewToggle(){return `<div class="vtog" role="group" aria-label="Modalità di visualizzazione"><button class="btn ${linkView==='cards'?'red':''}" data-act="lview" data-v="cards" aria-pressed="${linkView==='cards'}">👤 Schede</button><button class="btn ${linkView==='overview'?'red':''}" data-act="lview" data-v="overview" aria-pressed="${linkView==='overview'}">📊 Quadro generale</button></div>`}
-function ovRow(l){const mx=l.max||5,pr=Math.min(l.prog|0,mx),mxd=l.rank>=10,ready=!mxd&&pr>=mx,c=lift(pc(l)),m=imgSrc(l),T=TIMEI[l.time];
+const ovOpen=new Set();
+function ovRow(l){const b=ovRowBtn(l),cond=(l.cond||'').trim();
+  if(!cond)return `<div class="ovitem">${b}</div>`;
+  const open=ovOpen.has(l.id);
+  return `<div class="ovitem ${open?'open':''}"><div class="ovrow">${b}<button class="ovkey" data-act="ovcond" data-id="${l.id}" aria-expanded="${open}" aria-label="Condizione per ${esc(l.name||l.arc)}" title="${esc(cond.replace(/\s+/g,' ').slice(0,70))}">🔑</button></div>${open?`<div class="ovcond"><b>🔑 Condizione</b>${rtd(cond)}</div>`:''}</div>`}
+function ovRowBtn(l){const mx=l.max||5,pr=Math.min(l.prog|0,mx),mxd=l.rank>=10,ready=!mxd&&pr>=mx,c=lift(pc(l)),m=imgSrc(l),T=TIMEI[l.time];
   const st=mxd?'★ Livello massimo':ready?'⬆ Pronto al level up':`mancano ${mx-pr}`;
   return `<button class="ov ${ready?'ready':''} ${mxd?'maxed':''} t-${l.time||'none'}" data-act="ovopen" data-id="${l.id}" style="--c:${c};--on:${textOn(c)}" aria-label="${esc(l.name||l.arc)}: livello ${l.rank}, ${st}"><span class="ovav">${m?`<img src="${esc(m)}" alt="">`:esc((l.name||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="ovmain"><span class="ovtop"><b class="ovname">${esc(l.name||l.arc)}</b>${l.party?'<i class="ovp" title="Party">🎭</i>':''}</span><span class="ovbar"><i style="width:${mxd?100:pr/mx*100}%"></i></span><span class="ovst">${st}${mxd?'':` · ${pr}/${mx}`}</span></span><span class="ovlv"><small>Lv</small>${l.rank}</span><span class="ovtime" title="${T?T[1]:'Momento non indicato'}">${T?`${T[0]}<small>${T[1]}</small>`:'<small>—</small>'}</span></button>`}
 function vOverview(items){
@@ -999,7 +1012,7 @@ function vOverview(items){
   const sec=(t,arr)=>arr.length?`<h3 class="ovh">${t} <small>(${arr.length})</small></h3><div class="ovgrid">${arr.map(ovRow).join('')}</div>`:'';
   return `<div class="ovsum"><span class="chip ready">⬆ Pronti: <b>${R.length}</b></span><span class="chip">⏳ In corso: <b>${P.length}</b></span><span class="chip">★ Livello max: <b>${M.length}</b></span></div>
 <div class="tools ovt">${tc('','Tutti')}${tc('mattino','🌅 Mattina')}${tc('sera','🌙 Sera')}</div>
-<div class="ovleg"><span>Momento:</span><span>🌅 Mattina</span><span>🌙 Sera</span><span>🌗 Mattina e sera</span></div>`+sec('⬆ Pronti al level up',R)+sec('⏳ Da far crescere',P)+sec('★ Livello massimo',M)}
+<div class="ovleg"><span>Momento:</span><span>🌅 Mattina</span><span>🌙 Sera</span><span>🌗 Mattina e sera</span><span>🔑 Condizione: tocca la chiave per leggerla</span></div>`+sec('⬆ Pronti al level up',R)+sec('⏳ Da far crescere',P)+sec('★ Livello massimo',M)}
 function vLinks(){
   const q=fold(lq.trim());const items=sortLinks(vis(S.links).filter(l=>(!lt||l.time===lt||l.time==='entrambi')&&(!q||linkText(l).includes(q))&&linkAdvOk(l)));
   linkIds=items.map(l=>l.id);
@@ -1650,6 +1663,7 @@ document.addEventListener('click',e=>{
   else if(a==='rmItImg'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),it=sh&&(sh.items||[]).find(x=>x.id===t.dataset.iid);if(it){it.img='';touch();render()}}
   else if(a==='lview'){linkView=t.dataset.v;try{localStorage.setItem('dnd-linkview',linkView)}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ovopen'){curLink=id;linkView='cards';try{localStorage.setItem('dnd-linkview','cards')}catch(e){}render();window.scrollTo(0,0)}
+  else if(a==='ovcond'){if(ovOpen.has(id))ovOpen.delete(id);else ovOpen.add(id);render()}
   else if(a==='ovtime'){lt=t.dataset.v;render()}
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='qtag'){showDayQ(t.dataset.d)}
