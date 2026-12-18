@@ -619,6 +619,48 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 @media (max-width:560px){.actrow{grid-template-columns:1fr 1fr}.actrow input{grid-column:1/-1}}
 @media (min-width:1100px){.face{min-height:260px}}
 @media (prefers-reduced-motion:reduce){.flip-in{transition:none}}
+.crhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.crlogo{width:56px;height:56px;object-fit:contain;flex:none;border:2px solid var(--ink);background:var(--paper)}
+.face.back .crlogo{width:40px;height:40px}
+.planerules{margin:26px 0 8px;border:3px solid var(--ink);border-left:12px solid #9aa6d8;background:var(--paper);padding:12px 16px}
+.planerules h3{margin:0 0 8px}
+.rulefig{margin:8px 0;text-align:center}
+.crew{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));align-items:stretch;gap:20px}
+.flip,.flip-in{height:100%}
+.face{grid-template-rows:auto auto 1fr auto;display:grid;gap:12px;min-height:310px;padding:16px 18px}
+.crhead{align-items:center}
+.face h3{font-size:1.25em;line-height:1.15}.face h3 small{font:600 .6em var(--body);color:var(--mute)}
+.csec{border:2px solid color-mix(in srgb,var(--ink) 28%,transparent);background:color-mix(in srgb,var(--c) 7%,var(--paper));padding:10px 12px;min-width:0}
+.csec.grow{align-self:stretch}
+.clab{font:800 12px/1 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin-bottom:8px}
+.csec p{margin:0}
+.ctoks{display:flex;flex-wrap:wrap;gap:10px 14px}
+.ctoks .stkone{gap:8px}
+.ctoks .stkone b{font-size:1.02em}
+.stkone i{font-style:normal}
+.cacts li{display:grid;gap:3px}
+.flipbtn{margin-top:0;align-self:end;justify-self:start}
+/* modifica equipaggio piu' arioso e leggibile */
+.roleed{padding:8px 16px 16px}
+.roleed,.roleed input,.roleed select,.roleed textarea,.roleed button{font-family:var(--body)}
+.roleed .edsec{margin-top:16px;padding:12px 14px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);background:color-mix(in srgb,var(--paper) 94%,var(--ink))}
+.roleed h4{margin:0 0 10px;font:800 15px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.roleed .fld{margin:14px 0}
+.roleed .fld small{display:block;font:700 15px/1.3 var(--body);color:var(--ink);margin:0 0 6px}
+.roleed input:not([type=file]):not([type=checkbox]),.roleed select,.roleed textarea{font-size:16px;line-height:1.45;padding:10px 12px;width:100%}
+.roleed textarea{min-height:96px}
+.roleed .edlab{margin:16px 0 4px;font:800 15px var(--body)}
+.chips2{display:flex;flex-wrap:wrap;gap:10px}
+.chip2{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-weight:700}
+.chip2 input{width:20px;height:20px;flex:none}
+.chip2 .stkone b{font-size:15px}
+.roleed .actrow{display:grid;grid-template-columns:170px 1fr auto;gap:10px;padding:12px;border:2px solid var(--ink);background:var(--paper);margin:12px 0}
+.roleed .actrow .adi{grid-column:1/-1}
+@media (max-width:560px){.roleed .actrow{grid-template-columns:1fr auto}.roleed .actrow select{grid-column:1/-1}}
+.edfoot{margin-top:18px;gap:10px}
+.face.front{grid-template-rows:auto auto 1fr auto auto}
+.cchips{display:flex;flex-wrap:wrap;gap:6px}
+.cchips .atag{margin:0}
 </style>
 </head>
 <body>
@@ -1135,7 +1177,7 @@ function sortItems(list,mode){const r=[...list];
   return r}
 const planeVisible=()=>!!(S.plane&&S.plane.show);
 const planeFlip=new Set();
-async function upPlaneImg(file){
+async function upPlaneImg(file,kind){kind=kind||'plane';
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
   if(!fb||!ready){say('Per caricare immagini serve il collegamento al database.');return}
   status('Caricamento immagine…');
@@ -1143,36 +1185,57 @@ async function upPlaneImg(file){
   if(!data){status('');say('Non riesco a leggere questa immagine.');return}
   const id='img_plane_'+uid();
   try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
-  imgCache.set(id,data);const P=S.plane=S.plane||{show:false,roles:[]};P.img='fs:'+id;status('');touch();render()}
-function showPlaneZoom(){const u=imgSrc(S.plane||{});if(!u)return;const o=document.createElement('div');o.className='ovl';o.innerHTML=`<img src="${esc(u)}" alt="Aereo" style="max-width:96vw;max-height:92vh;object-fit:contain;background:#fff">`;o.addEventListener('click',()=>o.remove());o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});document.body.appendChild(o)}
+  imgCache.set(id,data);const P=S.plane=S.plane||{show:false,roles:[]};if(kind==='rules')P.rulesImg='fs:'+id;else if(kind.startsWith('role:')){const r=(P.roles||[]).find(x=>x.id===kind.slice(5));if(r)r.img='fs:'+id}else P.img='fs:'+id;status('');touch();render()}
+function showPlaneZoom(w){const P=S.plane||{},u=imgSrc(w==='rules'?{img:P.rulesImg}:P);if(!u)return;const o=document.createElement('div');o.className='ovl';o.innerHTML=`<img src="${esc(u)}" alt="Aereo" style="max-width:96vw;max-height:92vh;object-fit:contain;background:#fff">`;o.addEventListener('click',()=>o.remove());o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});document.body.appendChild(o)}
+const roleMembers=r=>Array.isArray(r.members)?r.members:(r.member?[r.member]:[]);
 function crewCard(r,flipped){
-  const l=r.member?S.links.find(x=>x.id===r.member):null,seen=l&&(l.show||editing),c=l?lift(pc(l)):'#9aa6d8';
-  const m=l&&seen?imgSrc(l):'';
-  const who=l?(seen?`<span class="cav">${m?`<img src="${esc(m)}" alt="">`:esc((l.name||'?').trim().charAt(0).toUpperCase()||'?')}</span><b>${esc(l.name||l.arc)}</b>`:`<span class="cav">?</span><b>???</b>`):'<span class="mute">Nessun membro assegnato</span>';
-  const acts=(r.actions||[]).map(a=>`<li><span class="atag ${a.type==='bonus'?'bonus':'act'}">${a.type==='bonus'?'Azione bonus':'Azione'}</span> <b>${esc(a.name||'Senza nome')}</b>${a.desc?` <span class="adesc">${esc(a.desc)}</span>`:''}</li>`).join('');
+  const ls=roleMembers(r).map(id=>S.links.find(x=>x.id===id)).filter(Boolean),c=ls[0]?lift(pc(ls[0])):'#9aa6d8';
+  const lgu=imgSrc(r),lg=lgu?`<img class="crlogo" src="${esc(lgu)}" alt="Logo: ${esc(r.name||'ruolo')}">`:'';
+  const toks=ls.length?ls.map(l=>(l.show||editing)?`<span class="stkone">${stkHTML(l)}<b>${esc(l.name||l.arc)}</b></span>`:`<span class="stkone"><i style="background:#999;color:#fff">?</i><b>???</b></span>`).join(''):'<span class="mute">Nessun membro assegnato</span>';
+  const acts=(r.actions||[]).map(a=>`<li><span class="atag ${a.type==='bonus'?'bonus':'act'}">${a.type==='bonus'?'Azione bonus':'Azione'}</span><b>${esc(a.name||'Senza nome')}</b>${a.desc?`<span class="adesc">${esc(a.desc)}</span>`:''}</li>`).join('');
+  const head=sfx=>`<div class="crhead"><h3>${esc(r.name||'Ruolo')}${sfx||''}</h3>${lg}</div>`;
+  const none='<p class="mute">—</p>';
   return `<div class="flip ${flipped?'on':''}" id="pf-${r.id}" style="--c:${c};--on:${textOn(c)}"><div class="flip-in">
-  <div class="face front" data-act="pflip" data-id="${r.id}" ${flipped?'inert':''}><h3>${esc(r.name||'Ruolo')}</h3><div class="cmember">${who}</div>${(r.desc||'').trim()?rtd(r.desc):''}<button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Postazione e azioni</button></div>
-  <div class="face back" data-act="pflip" data-id="${r.id}" ${flipped?'':'inert'}><h3>${esc(r.name||'Ruolo')} · Postazione</h3>${(r.station||'').trim()?rtd(r.station):'<p class="mute">Postazione non descritta.</p>'}<h4>Azioni</h4>${acts?`<ul class="cacts">${acts}</ul>`:'<p class="mute">Nessuna azione.</p>'}<button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Torna al ruolo</button></div>
+  <div class="face front" data-act="pflip" data-id="${r.id}" ${flipped?'inert':''}>${head()}
+    <div class="csec"><div class="clab">Equipaggio${ls.length>1?` · ${ls.length}`:''}</div><div class="ctoks">${toks}</div></div>
+    <div class="csec grow"><div class="clab">Descrizione</div>${(r.desc||'').trim()?rtd(r.desc):none}</div>
+    <div class="csec"><div class="clab">Azioni${(r.actions||[]).length?` · ${r.actions.length}`:''}</div>${(r.actions||[]).length?`<div class="cchips">${r.actions.map(a=>`<span class="atag ${a.type==='bonus'?'bonus':'act'}" title="${a.type==='bonus'?'Azione bonus':'Azione'}">${esc(a.name||'Senza nome')}</span>`).join('')}</div>`:none}</div>
+    <button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Postazione e azioni</button></div>
+  <div class="face back" data-act="pflip" data-id="${r.id}" ${flipped?'':'inert'}>${head(' <small>· retro</small>')}
+    <div class="csec"><div class="clab">Postazione</div>${(r.station||'').trim()?rtd(r.station):none}</div>
+    <div class="csec grow"><div class="clab">Azioni</div>${acts?`<ul class="cacts">${acts}</ul>`:none}</div>
+    <button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Torna al ruolo</button></div>
   </div></div>`}
 function vPlane(){
   const P=S.plane||{show:false,roles:[]},roles=P.roles||[],u=imgSrc(P);
   let h=`<section class="hero"><p class="kicker">${editing?'Solo DM · anteprima':'Equipaggio'}</p><h2>L’aereo</h2></section>`;
   if(editing){
-    h+=`<div class="card"><label class="row"><input type="checkbox" data-pls="1" ${P.show?'checked':''}> Visibile ai giocatori (in menu e per intero)</label><div class="fld"><small>Immagine dell’aereo</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="1" aria-label="Carica immagine dell’aereo">${P.img?`<button class="btn" data-act="rmPlImg">Rimuovi immagine</button>`:''}</div></div>`;
+    h+=`<div class="card"><label class="row"><input type="checkbox" data-pls="1" ${P.show?'checked':''}> Visibile ai giocatori (in menu e per intero)</label><div class="fld"><small>Immagine dell’aereo</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="plane" aria-label="Carica immagine dell’aereo">${P.img?`<button class="btn" data-act="rmPlImg" data-what="plane">Rimuovi immagine</button>`:''}</div></div>`;
   }
   h+=u?`<figure class="planefig"><img class="planeimg" src="${esc(u)}" alt="L’aereo" data-act="planeZoom"><figcaption class="mute">Tocca l’immagine per ingrandirla</figcaption></figure>`:(editing?'<figure class="planefig"><div class="planeph">✈️<p class="mute">Carica l’immagine dell’aereo qui sopra</p></div></figure>':'');
   h+=roles.length?`<div class="crew">${roles.map(r=>crewCard(r,planeFlip.has(r.id))).join('')}</div>`:'<p class="empty-msg">L’equipaggio non è ancora stato assegnato.</p>';
+  {const ru=imgSrc({img:P.rulesImg}),rt=(P.rules||'').trim();
+  if(rt||ru||editing)h+=`<section class="planerules"><h3>📜 Regole di utilizzo dell’aereo</h3>${editing?`<div class="fld"><small>Regole (accetta la formattazione, se attiva)</small><textarea data-plr="1" style="min-height:140px">${esc(P.rules||'')}</textarea></div><div class="fld"><small>Immagine delle regole (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="rules" aria-label="Carica immagine delle regole">${P.rulesImg?`<button class="btn" data-act="rmPlImg" data-what="rules">Rimuovi immagine</button>`:''}</div>`:''}${ru?`<figure class="rulefig"><img class="planeimg" src="${esc(ru)}" alt="Immagine delle regole" data-act="planeZoom" data-w="rules"></figure>`:''}${rt?rtd(P.rules):''}</section>`}
   if(!editing)return h;
   const members=S.links.filter(l=>l.party);
-  h+=`<h3 style="margin:22px 0 8px">Modifica equipaggio</h3><div class="tools"><button class="btn red" data-act="addRole">+ Nuovo ruolo</button></div>`;
-  roles.forEach((r,i)=>{const l=r.member&&S.links.find(x=>x.id===r.member);
-    h+=`<details class="card compact" data-lv="pr${r.id}" ${openLv.has('pr'+r.id)?'open':''}><summary><span class="an">${esc(r.name||'Ruolo')}</span><span class="tag">${l?esc(l.name||l.arc):'—'}</span></summary>
-<div class="fld"><small>Nome del ruolo</small><input data-pr="${r.id}" data-k="name" value="${esc(r.name||'')}"></div>
-<div class="fld"><small>Membro del party</small><select data-pr="${r.id}" data-k="member"><option value="">— nessuno —</option>${members.map(m=>`<option value="${m.id}" ${r.member===m.id?'selected':''}>${esc(m.name||m.arc)}</option>`).join('')}</select></div>
-<div class="fld"><small>Descrizione (fronte)</small><textarea data-pr="${r.id}" data-k="desc">${esc(r.desc||'')}</textarea></div>
-<div class="fld"><small>Postazione sull’aereo (retro)</small><textarea data-pr="${r.id}" data-k="station">${esc(r.station||'')}</textarea></div>
-<h4>Azioni</h4>${(r.actions||[]).map(a=>`<div class="actrow"><select data-pa="${r.id}|${a.id}" data-k="type" aria-label="Tipo di azione"><option value="azione" ${a.type!=='bonus'?'selected':''}>Azione</option><option value="bonus" ${a.type==='bonus'?'selected':''}>Azione bonus</option></select><input data-pa="${r.id}|${a.id}" data-k="name" placeholder="Nome" value="${esc(a.name||'')}" aria-label="Nome azione"><input data-pa="${r.id}|${a.id}" data-k="desc" placeholder="Descrizione" value="${esc(a.desc||'')}" aria-label="Descrizione azione"><button class="btn" data-act="delAct" data-rid="${r.id}" data-aid="${a.id}" aria-label="Elimina azione">✕</button></div>`).join('')}
-<div class="tools"><button class="btn" data-act="addAct" data-rid="${r.id}">+ Azione</button><button class="btn" data-act="roleMv" data-id="${r.id}" data-d="-1" ${i?'':'disabled'} aria-label="Sposta su">↑</button><button class="btn" data-act="roleMv" data-id="${r.id}" data-d="1" ${i<roles.length-1?'':'disabled'} aria-label="Sposta giù">↓</button><button class="btn" data-act="delRole" data-id="${r.id}">Elimina ruolo</button></div></details>`});
+  h+=`<h3 style="margin:26px 0 10px">Modifica equipaggio</h3><div class="tools"><button class="btn red" data-act="addRole">+ Nuovo ruolo</button></div>`;
+  roles.forEach((r,i)=>{const ms=roleMembers(r),lu=imgSrc(r);
+    const first=ms.map(id=>S.links.find(x=>x.id===id)).filter(Boolean);
+    const lab=first.length?esc(first[0].name||first[0].arc)+(first.length>1?` +${first.length-1}`:''):'nessuno';
+    h+=`<details class="card compact roleed" data-lv="pr${r.id}" ${openLv.has('pr'+r.id)?'open':''}><summary>${lu?`<img class="ithumb" src="${esc(lu)}" alt="">`:''}<span class="an">${esc(r.name||'Ruolo')}</span><span class="tag">👥 ${lab}</span></summary>
+<div class="edsec"><h4>Ruolo</h4>
+  <div class="fld"><small>Nome del ruolo</small><input data-pr="${r.id}" data-k="name" value="${esc(r.name||'')}"></div>
+  <div class="fld"><small>Immagine o logo del ruolo (facoltativo)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="role:${r.id}" aria-label="Carica logo del ruolo">${r.img?`<button class="btn" data-act="rmPlImg" data-what="role:${r.id}">Rimuovi immagine</button>`:''}</div></div>
+<div class="edsec"><h4>Equipaggio</h4><p class="mute" style="margin:0 0 8px">Puoi assegnare più membri del party allo stesso ruolo.</p>
+  <div class="chips2">${members.map(m=>`<label class="chip2"><input type="checkbox" data-prm="${r.id}|${m.id}" ${ms.includes(m.id)?'checked':''}><span class="stkone">${stkHTML(m)}<b>${esc(m.name||m.arc)}</b></span></label>`).join('')||'<span class="mute">Nessun membro del party: spunta “Membro del party” in un social link.</span>'}</div></div>
+<div class="edsec"><h4>Fronte della scheda</h4>
+  <div class="fld"><small>Descrizione del ruolo</small><textarea data-pr="${r.id}" data-k="desc">${esc(r.desc||'')}</textarea></div></div>
+<div class="edsec"><h4>Retro della scheda</h4>
+  <div class="fld"><small>Postazione sull’aereo</small><textarea data-pr="${r.id}" data-k="station">${esc(r.station||'')}</textarea></div>
+  <p class="edlab">Azioni di questo ruolo</p>
+  ${(r.actions||[]).map(a=>`<div class="actrow"><select data-pa="${r.id}|${a.id}" data-k="type" aria-label="Tipo di azione"><option value="azione" ${a.type!=='bonus'?'selected':''}>Azione</option><option value="bonus" ${a.type==='bonus'?'selected':''}>Azione bonus</option></select><input data-pa="${r.id}|${a.id}" data-k="name" placeholder="Nome dell’azione" value="${esc(a.name||'')}" aria-label="Nome azione"><button class="btn" data-act="delAct" data-rid="${r.id}" data-aid="${a.id}" aria-label="Elimina azione">✕</button><input class="adi" data-pa="${r.id}|${a.id}" data-k="desc" placeholder="Cosa fa (descrizione)" value="${esc(a.desc||'')}" aria-label="Descrizione azione"></div>`).join('')}
+  <div class="tools"><button class="btn" data-act="addAct" data-rid="${r.id}">+ Azione</button></div></div>
+<div class="tools edfoot"><button class="btn" data-act="roleMv" data-id="${r.id}" data-d="-1" ${i?'':'disabled'} aria-label="Sposta su">↑ Su</button><button class="btn" data-act="roleMv" data-id="${r.id}" data-d="1" ${i<roles.length-1?'':'disabled'} aria-label="Sposta giù">↓ Giù</button><button class="btn" data-act="delRole" data-id="${r.id}">Elimina ruolo</button></div></details>`});
   return h}
 function vShop(){
   const D=S.shop||{shops:[]},shops=D.shops||[],A=shopActs(D);
@@ -1377,7 +1440,7 @@ async function fullBackup(){
     if(isData(d))images[id]=d;else miss++}
   for(const l of S.links){if(!l.party)continue;const id='img_stk_'+l.id;let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   for(const sh of ((S.shop||{}).shops||[]))for(const it of (sh.items||[])){if(!(it.img||'').startsWith('fs:'))continue;const id=it.img.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
-  {const pi=((S.plane||{}).img||'');if(pi.startsWith('fs:')){const id=pi.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}}
+  {const PP=S.plane||{};for(const pi of [PP.img,PP.rulesImg,...(PP.roles||[]).map(r=>r.img)]){if(!(pi||'').startsWith('fs:'))continue;const id=pi.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}}
   if(miss)say(miss+' immagini non scaricate: il backup le richiama soltanto.');
   return JSON.stringify(Object.keys(images).length?Object.assign({},S,{images}):S,null,1);
 }
@@ -1737,13 +1800,13 @@ document.addEventListener('click',e=>{
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='qtag'){showDayQ(t.dataset.d)}
   else if(a==='pflip'){const el=document.getElementById('pf-'+id);if(!el)return;const on=el.classList.toggle('on');if(on)planeFlip.add(id);else planeFlip.delete(id);el.querySelector('.front').toggleAttribute('inert',on);el.querySelector('.back').toggleAttribute('inert',!on);el.querySelectorAll('.flipbtn').forEach(b=>b.setAttribute('aria-pressed',on))}
-  else if(a==='planeZoom'){showPlaneZoom()}
+  else if(a==='planeZoom'){showPlaneZoom(t.dataset.w)}
   else if(a==='addRole'){const P=S.plane=S.plane||{show:false,roles:[]};P.roles=P.roles||[];const r={id:uid(),name:'Nuovo ruolo',member:'',desc:'',station:'',actions:[]};P.roles.push(r);openLv.add('pr'+r.id);touch();render()}
   else if(a==='delRole'){ask('Eliminare questo ruolo?').then(ok=>{if(ok){S.plane.roles=S.plane.roles.filter(x=>x.id!==id);touch();render()}})}
   else if(a==='addAct'){const r=((S.plane||{}).roles||[]).find(x=>x.id===t.dataset.rid);if(r){(r.actions=r.actions||[]).push({id:uid(),type:'azione',name:'',desc:''});touch();render()}}
   else if(a==='delAct'){const r=((S.plane||{}).roles||[]).find(x=>x.id===t.dataset.rid);if(r){r.actions=r.actions.filter(x=>x.id!==t.dataset.aid);touch();render()}}
   else if(a==='roleMv'){const R=(S.plane||{}).roles||[],i=R.findIndex(x=>x.id===id),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<R.length){[R[i],R[j]]=[R[j],R[i]];touch();render()}}
-  else if(a==='rmPlImg'){if(S.plane){S.plane.img='';touch();render()}}
+  else if(a==='rmPlImg'){if(S.plane){const w=t.dataset.what||'plane';if(w==='plane')S.plane.img='';else if(w==='rules')S.plane.rulesImg='';else{const r=(S.plane.roles||[]).find(x=>x.id===w.slice(5));if(r)r.img=''}touch();render()}}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
@@ -1759,12 +1822,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.pa||d.pls||d.plimg||t.id==='shopActive'))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.prm||d.pa||d.pls||d.plimg||d.plr||t.id==='shopActive'))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
   if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
   if(d.pgn){S.party=S.party||{};if(d.pgn==='2')S.party.notes2=t.value;else S.party.notes=t.value;touch();return}
   if(d.pls){const P=S.plane=S.plane||{show:false,roles:[]};P.show=t.checked;touch();render();return}
-  if(d.plimg){const f=t.files&&t.files[0];if(f)upPlaneImg(f);t.value='';return}
+  if(d.plimg){const f=t.files&&t.files[0];if(f)upPlaneImg(f,d.plimg);t.value='';return}
+  if(d.plr){const P=S.plane=S.plane||{show:false,roles:[]};P.rules=t.value;touch();return}
+  if(d.prm){const [rid,lid]=d.prm.split('|'),r=((S.plane||{}).roles||[]).find(x=>x.id===rid);if(r){let M=roleMembers(r).slice();M=t.checked?[...new Set([...M,lid])]:M.filter(x=>x!==lid);r.members=M;delete r.member;touch();render()}return}
   if(d.pr){const r=((S.plane||{}).roles||[]).find(x=>x.id===d.pr);if(r){r[d.k]=t.value;touch();render()}return}
   if(d.pa){const [rid,aid]=d.pa.split('|'),r=((S.plane||{}).roles||[]).find(x=>x.id===rid),a=r&&(r.actions||[]).find(x=>x.id===aid);if(a){a[d.k]=t.value;touch();if(d.k==='type')render()}return}
   if(t.id==='shopActive'){S.shop=S.shop||{active:'',shops:[]};S.shop.active=t.value;touch();render();return}
