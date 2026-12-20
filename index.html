@@ -1576,7 +1576,13 @@ function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
 <textarea id="dataT" style="min-height:180px" spellcheck="false" aria-label="Dati" placeholder="Qui compare il testo da copiare. Per importare, incolla qui un backup e premi Importa."></textarea><div id="dataMsg" class="sync" role="status"></div></div>`}
 let curPlace=null,tool='view',meas=null,cur=null,drag=null,zoom=100,dcolor='#130d1c';const tmpImg={};
 const KC={pg:'#0e7c86',png:'#f0b13d',nemico:'#b4325a'},KN={pg:'PG',png:'PNG',nemico:'Nemico'};
-const safeSrc=s=>(s&&/^(https:\/\/|\/_blob\/|blob:|[\w\-.\/ %]+$)/.test(s))?s:'';
+const safeSrc=s=>{
+  if(!s)return '';s=String(s).trim();
+  if(!s||/^(javascript|vbscript|file|data):/i.test(s))return '';
+  if(/^(https:)?\/\//i.test(s)||/^blob:/.test(s)||/^\/_blob\//.test(s))return s;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(s))return '';
+  /* percorso relativo, anche con spazi, parentesi, apostrofi o accenti: ogni parte viene codificata */
+  return s.replace(/^\.\//,'').split('/').map(seg=>/%[0-9a-f]{2}/i.test(seg)?seg:encodeURIComponent(seg)).join('/')};
 function placeTag(n){const pl=vis(S.places).find(x=>x.name.toLowerCase()===n.toLowerCase());return pl?`<button class="tag btn-tag" data-act="openPlace" data-id="${pl.id}">📍 ${esc(n)} ↗</button>`:`<span class="tag">📍 ${esc(n)}</span>`}
 function vPlaces(){
   let p=S.places.find(x=>x.id===curPlace);if(p&&!editing&&!p.show)p=null;
@@ -1665,7 +1671,7 @@ function placeDetail(p){
    <div class="fld"><small>Nome (uguale a quello scritto nelle quest)</small><input data-k="name" data-id="${p.id}" data-c="places" data-r="1" value="${esc(p.name)}"></div>
    <div class="fld"><small>Descrizione</small><textarea data-k="desc" data-id="${p.id}" data-c="places" data-r="1">${esc(p.desc)}</textarea></div>
    <div class="fld"><small>Carica immagine della mappa</small><input type="file" id="mapfile" accept="image/*"></div>
-   <div class="fld"><small>Oppure indirizzo immagine (per sito esterno, es. mappe/taverna.jpg)</small><input data-k="img" data-id="${p.id}" data-c="places" data-r="1" value="${esc(p.img)}"></div>
+   <div class="fld"><small>Oppure indirizzo immagine (per sito esterno): percorso come mappe/taverna.jpg, accanto a index.html. Maiuscole e minuscole contano.</small><input data-k="img" data-id="${p.id}" data-c="places" data-r="1" value="${esc(p.img)}"></div>
    <div class="fld"><small>Pixel per quadretto (o usa “Calibra griglia”)</small><input type="number" min="5" inputmode="decimal" data-k="gp" data-id="${p.id}" data-c="places" data-r="1" value="${Math.round(p.gp||70)}"></div>
    <div class="fld"><small>Unità di misura</small><select id="unit"><option value="ft" ${U(p)==='ft'?'selected':''}>Piedi (ft)</option><option value="m" ${U(p)==='m'?'selected':''}>Metri (m)</option></select></div>
    <div class="fld"><small>Valore di un quadretto (${U(p)==='m'?'di solito 1,5 m':'di solito 5 ft'})</small><input type="number" min="0.1" step="any" inputmode="decimal" data-k="ft" data-id="${p.id}" data-c="places" data-r="1" value="${p.ft||(U(p)==='m'?1.5:5)}"></div>
@@ -1708,6 +1714,7 @@ function ovHTML(p){
 function bindMap(){
   const p=S.places.find(x=>x.id===curPlace),svg=$('#mapsvg');if(!p||!svg){redraw=null;return}
   redraw=()=>{svg.innerHTML=ovHTML(p)};redraw();
+  const im0=$('#mapimg');if(im0)im0.onerror=()=>{const m=$('#mapMsg');if(m)m.textContent='Immagine non trovata: controlla il percorso, che il file sia caricato su GitHub e le maiuscole/minuscole (anche .png e .PNG sono diversi).'};
   const im=$('#mapimg');if(im&&!p.w){im.onload=()=>{p.w=im.naturalWidth;p.h=im.naturalHeight;if(editing)touch();render()}}
   svg.style.touchAction=tool==='view'?'auto':'none';
   let down=false;
