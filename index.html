@@ -661,6 +661,34 @@ details.adv>summary{cursor:pointer;font-weight:800;min-height:42px;display:flex;
 .face.front{grid-template-rows:auto auto 1fr auto auto}
 .cchips{display:flex;flex-wrap:wrap;gap:6px}
 .cchips .atag{margin:0}
+.phead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px}
+.phead h2{margin:0;font-size:28px;flex:1 1 auto}
+.phbtns{display:flex;gap:6px}
+.phbtns .btn{min-height:38px;padding:0 12px;font-size:14px}
+.planefig{padding:6px;margin:0 0 12px}
+.planeimg{max-height:min(34vh,320px)}
+.planefig figcaption{margin-top:2px;font-size:12px}
+.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;align-items:start}
+.roleopen{padding:4px 12px}
+.roleopen>summary{min-height:52px;gap:10px}
+.ricon{flex:none;width:36px;height:36px;object-fit:contain;display:grid;place-items:center;font-size:26px;line-height:1;background:none;border:0}
+.rmini{display:flex;flex:none;align-items:center}
+.rmini img,.rmini i{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid var(--paper);margin-left:-8px;display:grid;place-items:center;font-size:12px;font-style:normal;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.rmini i.more{background:var(--deep);color:var(--lite)}
+.rtabs{display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
+.rtabs .btn{min-height:40px;padding:0 12px;font-size:14px}
+.rpane{padding:2px 0 8px}
+.rpane[hidden]{display:none}
+.rpane .ctoks{margin-bottom:8px}
+.emoji-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.emoji-row .emo{min-height:44px;min-width:44px;padding:0;font-size:22px}
+details.planerules{margin:16px 0 8px;border:3px solid var(--ink);border-left:12px solid #9aa6d8;background:var(--paper);padding:4px 16px 12px}
+details.planerules>summary{cursor:pointer;font-weight:800;font-size:1.05em;min-height:44px;display:flex;align-items:center}
+@media (max-width:600px){
+  .hero{padding:12px 14px}.hero h2{font-size:26px}
+  .phead h2{font-size:24px}.phbtns{width:100%}.phbtns .btn{flex:1}
+  .planeimg{max-height:30vh}
+}
 </style>
 </head>
 <body>
@@ -1181,51 +1209,47 @@ async function upPlaneImg(file,kind){kind=kind||'plane';
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
   if(!fb||!ready){say('Per caricare immagini serve il collegamento al database.');return}
   status('Caricamento immagine…');
-  const data=await packImg(file);
+  const data=kind.startsWith('role:')?await packSmall(file,320):await packImg(file);
   if(!data){status('');say('Non riesco a leggere questa immagine.');return}
   const id='img_plane_'+uid();
   try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
   imgCache.set(id,data);const P=S.plane=S.plane||{show:false,roles:[]};if(kind==='rules')P.rulesImg='fs:'+id;else if(kind.startsWith('role:')){const r=(P.roles||[]).find(x=>x.id===kind.slice(5));if(r)r.img='fs:'+id}else P.img='fs:'+id;status('');touch();render()}
 function showPlaneZoom(w){const P=S.plane||{},u=imgSrc(w==='rules'?{img:P.rulesImg}:P);if(!u)return;const o=document.createElement('div');o.className='ovl';o.innerHTML=`<img src="${esc(u)}" alt="Aereo" style="max-width:96vw;max-height:92vh;object-fit:contain;background:#fff">`;o.addEventListener('click',()=>o.remove());o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});document.body.appendChild(o)}
 const roleMembers=r=>Array.isArray(r.members)?r.members:(r.member?[r.member]:[]);
-function crewCard(r,flipped){
-  const ls=roleMembers(r).map(id=>S.links.find(x=>x.id===id)).filter(Boolean),c=ls[0]?lift(pc(ls[0])):'#9aa6d8';
-  const lgu=imgSrc(r),lg=lgu?`<img class="crlogo" src="${esc(lgu)}" alt="Logo: ${esc(r.name||'ruolo')}">`:'';
-  const toks=ls.length?ls.map(l=>(l.show||editing)?`<span class="stkone">${stkHTML(l)}<b>${esc(l.name||l.arc)}</b></span>`:`<span class="stkone"><i style="background:#999;color:#fff">?</i><b>???</b></span>`).join(''):'<span class="mute">Nessun membro assegnato</span>';
+const planePane={};
+function roleRow(r){
+  const ls=roleMembers(r).map(id=>S.links.find(x=>x.id===id)).filter(Boolean);
+  const iu=imgSrc(r),icon=iu?`<img class="ricon" src="${esc(iu)}" alt="">`:`<span class="ricon em">${esc((r.icon||'').trim()||'✈️')}</span>`;
+  const unk='<i style="background:#999;color:#fff">?</i>';
+  const mini=ls.slice(0,3).map(l=>(l.show||editing)?stkHTML(l):unk).join('')+(ls.length>3?`<i class="more">+${ls.length-3}</i>`:'');
+  const toks=ls.length?ls.map(l=>(l.show||editing)?`<span class="stkone">${stkHTML(l)}<b>${esc(l.name||l.arc)}</b></span>`:`<span class="stkone">${unk}<b>???</b></span>`).join(''):'<span class="mute">Nessun membro assegnato</span>';
   const acts=(r.actions||[]).map(a=>`<li><span class="atag ${a.type==='bonus'?'bonus':'act'}">${a.type==='bonus'?'Azione bonus':'Azione'}</span><b>${esc(a.name||'Senza nome')}</b>${a.desc?`<span class="adesc">${esc(a.desc)}</span>`:''}</li>`).join('');
-  const head=sfx=>`<div class="crhead"><h3>${esc(r.name||'Ruolo')}${sfx||''}</h3>${lg}</div>`;
-  const none='<p class="mute">—</p>';
-  return `<div class="flip ${flipped?'on':''}" id="pf-${r.id}" style="--c:${c};--on:${textOn(c)}"><div class="flip-in">
-  <div class="face front" data-act="pflip" data-id="${r.id}" ${flipped?'inert':''}>${head()}
-    <div class="csec"><div class="clab">Equipaggio${ls.length>1?` · ${ls.length}`:''}</div><div class="ctoks">${toks}</div></div>
-    <div class="csec grow"><div class="clab">Descrizione</div>${(r.desc||'').trim()?rtd(r.desc):none}</div>
-    <div class="csec"><div class="clab">Azioni${(r.actions||[]).length?` · ${r.actions.length}`:''}</div>${(r.actions||[]).length?`<div class="cchips">${r.actions.map(a=>`<span class="atag ${a.type==='bonus'?'bonus':'act'}" title="${a.type==='bonus'?'Azione bonus':'Azione'}">${esc(a.name||'Senza nome')}</span>`).join('')}</div>`:none}</div>
-    <button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Postazione e azioni</button></div>
-  <div class="face back" data-act="pflip" data-id="${r.id}" ${flipped?'':'inert'}>${head(' <small>· retro</small>')}
-    <div class="csec"><div class="clab">Postazione</div>${(r.station||'').trim()?rtd(r.station):none}</div>
-    <div class="csec grow"><div class="clab">Azioni</div>${acts?`<ul class="cacts">${acts}</ul>`:none}</div>
-    <button class="btn flipbtn" data-act="pflip" data-id="${r.id}" aria-pressed="${!!flipped}">↻ Torna al ruolo</button></div>
-  </div></div>`}
+  const pane=planePane[r.id]||'role',none='<p class="mute">—</p>';
+  return `<details class="card compact roleopen" id="rp-${r.id}" data-lv="rp${r.id}" ${openLv.has('rp'+r.id)?'open':''}><summary>${icon}<span class="an">${esc(r.name||'Ruolo')}</span><span class="rmini">${mini}</span></summary>
+<div class="rtabs" role="group" aria-label="Sezione"><button class="btn ${pane==='role'?'red':''}" data-act="rpane" data-id="${r.id}" data-p="role" aria-pressed="${pane==='role'}">Ruolo</button><button class="btn ${pane==='st'?'red':''}" data-act="rpane" data-id="${r.id}" data-p="st" aria-pressed="${pane==='st'}">Postazione e azioni</button></div>
+<div class="rpane" data-p="role" ${pane==='role'?'':'hidden'}><div class="ctoks">${toks}</div>${(r.desc||'').trim()?rtd(r.desc):'<p class="mute">Nessuna descrizione.</p>'}</div>
+<div class="rpane" data-p="st" ${pane==='st'?'':'hidden'}><div class="clab">Postazione</div>${(r.station||'').trim()?rtd(r.station):none}<div class="clab" style="margin-top:10px">Azioni</div>${acts?`<ul class="cacts">${acts}</ul>`:none}</div></details>`}
 function vPlane(){
   const P=S.plane||{show:false,roles:[]},roles=P.roles||[],u=imgSrc(P);
-  let h=`<section class="hero"><p class="kicker">${editing?'Solo DM · anteprima':'Equipaggio'}</p><h2>L’aereo</h2></section>`;
+  let h=`<div class="phead"><h2>✈️ L’aereo</h2>${editing?'<span class="tag">Solo DM · anteprima</span>':''}<span class="tag">${roles.length} ruoli</span>${roles.length?'<span class="phbtns"><button class="btn" data-act="rall" data-v="1">Apri tutti</button><button class="btn" data-act="rall" data-v="0">Chiudi tutti</button></span>':''}</div>`;
   if(editing){
     h+=`<div class="card"><label class="row"><input type="checkbox" data-pls="1" ${P.show?'checked':''}> Visibile ai giocatori (in menu e per intero)</label><div class="fld"><small>Immagine dell’aereo</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="plane" aria-label="Carica immagine dell’aereo">${P.img?`<button class="btn" data-act="rmPlImg" data-what="plane">Rimuovi immagine</button>`:''}</div></div>`;
   }
-  h+=u?`<figure class="planefig"><img class="planeimg" src="${esc(u)}" alt="L’aereo" data-act="planeZoom"><figcaption class="mute">Tocca l’immagine per ingrandirla</figcaption></figure>`:(editing?'<figure class="planefig"><div class="planeph">✈️<p class="mute">Carica l’immagine dell’aereo qui sopra</p></div></figure>':'');
-  h+=roles.length?`<div class="crew">${roles.map(r=>crewCard(r,planeFlip.has(r.id))).join('')}</div>`:'<p class="empty-msg">L’equipaggio non è ancora stato assegnato.</p>';
+  h+=u?`<figure class="planefig"><img class="planeimg" src="${esc(u)}" alt="L’aereo" data-act="planeZoom"><figcaption class="mute">Tocca per ingrandire</figcaption></figure>`:(editing?'<figure class="planefig"><div class="planeph">✈️<p class="mute">Carica l’immagine dell’aereo qui sopra</p></div></figure>':'');
+  h+=roles.length?`<div class="crew">${roles.map(roleRow).join('')}</div>`:'<p class="empty-msg">L’equipaggio non è ancora stato assegnato.</p>';
   {const ru=imgSrc({img:P.rulesImg}),rt=(P.rules||'').trim();
-  if(rt||ru||editing)h+=`<section class="planerules"><h3>📜 Regole di utilizzo dell’aereo</h3>${editing?`<div class="fld"><small>Regole (accetta la formattazione, se attiva)</small><textarea data-plr="1" style="min-height:140px">${esc(P.rules||'')}</textarea></div><div class="fld"><small>Immagine delle regole (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="rules" aria-label="Carica immagine delle regole">${P.rulesImg?`<button class="btn" data-act="rmPlImg" data-what="rules">Rimuovi immagine</button>`:''}</div>`:''}${ru?`<figure class="rulefig"><img class="planeimg" src="${esc(ru)}" alt="Immagine delle regole" data-act="planeZoom" data-w="rules"></figure>`:''}${rt?rtd(P.rules):''}</section>`}
+  if(rt||ru||editing)h+=`<details class="planerules" data-lv="pru" ${openLv.has('pru')||editing?'open':''}><summary>📜 Regole di utilizzo dell’aereo</summary>${editing?`<div class="fld"><small>Regole (accetta la formattazione, se attiva)</small><textarea data-plr="1" style="min-height:140px">${esc(P.rules||'')}</textarea></div><div class="fld"><small>Immagine delle regole (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="rules" aria-label="Carica immagine delle regole">${P.rulesImg?`<button class="btn" data-act="rmPlImg" data-what="rules">Rimuovi immagine</button>`:''}</div>`:''}${ru?`<figure class="rulefig"><img class="planeimg" src="${esc(ru)}" alt="Immagine delle regole" data-act="planeZoom" data-w="rules"></figure>`:''}${rt?rtd(P.rules):''}</details>`}
   if(!editing)return h;
   const members=S.links.filter(l=>l.party);
   h+=`<h3 style="margin:26px 0 10px">Modifica equipaggio</h3><div class="tools"><button class="btn red" data-act="addRole">+ Nuovo ruolo</button></div>`;
   roles.forEach((r,i)=>{const ms=roleMembers(r),lu=imgSrc(r);
     const first=ms.map(id=>S.links.find(x=>x.id===id)).filter(Boolean);
     const lab=first.length?esc(first[0].name||first[0].arc)+(first.length>1?` +${first.length-1}`:''):'nessuno';
-    h+=`<details class="card compact roleed" data-lv="pr${r.id}" ${openLv.has('pr'+r.id)?'open':''}><summary>${lu?`<img class="ithumb" src="${esc(lu)}" alt="">`:''}<span class="an">${esc(r.name||'Ruolo')}</span><span class="tag">👥 ${lab}</span></summary>
+    h+=`<details class="card compact roleed" data-lv="pr${r.id}" ${openLv.has('pr'+r.id)?'open':''}><summary>${lu?`<img class="ricon" src="${esc(lu)}" alt="">`:`<span class="ricon em">${esc((r.icon||'').trim()||'✈️')}</span>`}<span class="an">${esc(r.name||'Ruolo')}</span><span class="tag">👥 ${lab}</span></summary>
 <div class="edsec"><h4>Ruolo</h4>
   <div class="fld"><small>Nome del ruolo</small><input data-pr="${r.id}" data-k="name" value="${esc(r.name||'')}"></div>
-  <div class="fld"><small>Immagine o logo del ruolo (facoltativo)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="role:${r.id}" aria-label="Carica logo del ruolo">${r.img?`<button class="btn" data-act="rmPlImg" data-what="role:${r.id}">Rimuovi immagine</button>`:''}</div></div>
+  <div class="fld"><small>Icona rapida (emoji): si usa se non carichi un’immagine</small><div class="emoji-row">${['✈️','🧑‍✈️','🎯','🧭','🛠️','📡','💣','🔭','🛡️','⛽','🩺','🪂','📦','🔧','🎖️'].map(e=>`<button class="btn emo ${r.icon===e?'red':''}" data-act="roleIcon" data-id="${r.id}" data-e="${e}" aria-label="Icona ${e}">${e}</button>`).join('')}</div><input data-pr="${r.id}" data-k="icon" maxlength="4" placeholder="…oppure scrivine una tua" value="${esc(r.icon||'')}"></div>
+  <div class="fld"><small>Immagine, logo o token PNG (anche con sfondo trasparente)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-plimg="role:${r.id}" aria-label="Carica logo del ruolo">${r.img?`<button class="btn" data-act="rmPlImg" data-what="role:${r.id}">Rimuovi immagine</button>`:''}</div></div>
 <div class="edsec"><h4>Equipaggio</h4><p class="mute" style="margin:0 0 8px">Puoi assegnare più membri del party allo stesso ruolo.</p>
   <div class="chips2">${members.map(m=>`<label class="chip2"><input type="checkbox" data-prm="${r.id}|${m.id}" ${ms.includes(m.id)?'checked':''}><span class="stkone">${stkHTML(m)}<b>${esc(m.name||m.arc)}</b></span></label>`).join('')||'<span class="mute">Nessun membro del party: spunta “Membro del party” in un social link.</span>'}</div></div>
 <div class="edsec"><h4>Fronte della scheda</h4>
@@ -1732,7 +1756,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1800,6 +1824,9 @@ document.addEventListener('click',e=>{
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='qtag'){showDayQ(t.dataset.d)}
   else if(a==='pflip'){const el=document.getElementById('pf-'+id);if(!el)return;const on=el.classList.toggle('on');if(on)planeFlip.add(id);else planeFlip.delete(id);el.querySelector('.front').toggleAttribute('inert',on);el.querySelector('.back').toggleAttribute('inert',!on);el.querySelectorAll('.flipbtn').forEach(b=>b.setAttribute('aria-pressed',on))}
+  else if(a==='rpane'){const d=document.getElementById('rp-'+id);if(!d)return;planePane[id]=t.dataset.p;d.querySelectorAll('.rpane').forEach(x=>x.hidden=x.dataset.p!==t.dataset.p);d.querySelectorAll('[data-act=rpane]').forEach(b=>{const on=b.dataset.p===t.dataset.p;b.classList.toggle('red',on);b.setAttribute('aria-pressed',on)})}
+  else if(a==='rall'){document.querySelectorAll('details.roleopen').forEach(d=>{d.open=t.dataset.v==='1'})}
+  else if(a==='roleIcon'){const r=((S.plane||{}).roles||[]).find(x=>x.id===id);if(r){r.icon=t.dataset.e;touch();render()}}
   else if(a==='planeZoom'){showPlaneZoom(t.dataset.w)}
   else if(a==='addRole'){const P=S.plane=S.plane||{show:false,roles:[]};P.roles=P.roles||[];const r={id:uid(),name:'Nuovo ruolo',member:'',desc:'',station:'',actions:[]};P.roles.push(r);openLv.add('pr'+r.id);touch();render()}
   else if(a==='delRole'){ask('Eliminare questo ruolo?').then(ok=>{if(ok){S.plane.roles=S.plane.roles.filter(x=>x.id!==id);touch();render()}})}
