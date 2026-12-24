@@ -689,6 +689,36 @@ details.planerules>summary{cursor:pointer;font-weight:800;font-size:1.05em;min-h
   .phead h2{font-size:24px}.phbtns{width:100%}.phbtns .btn{flex:1}
   .planeimg{max-height:30vh}
 }
+#mapsvg .lyr{pointer-events:none}
+#mapsvg.layermode *:not(.lyr){pointer-events:none}
+#mapsvg.layermode .lyr:not(.lk){pointer-events:auto;cursor:move}
+.layers>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+.lyrow{border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:6px 8px;margin:8px 0;background:var(--paper)}
+.lyrow.sel{border-color:#7b4dff;box-shadow:0 0 0 2px #7b4dff}
+.lyhead{display:flex;gap:6px;align-items:center}
+.lyhead input{flex:1;min-width:0}
+.lybtn{min-height:40px;min-width:40px;padding:0}
+.lythumb{width:36px;height:36px;object-fit:contain;flex:none;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px;border:1px solid var(--ink);display:grid;place-items:center}
+.lyopt>summary{cursor:pointer;font-weight:700;min-height:38px;display:flex;align-items:center;font-size:.95em}
+.shhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.itemlist{display:grid;gap:8px;margin:10px 0}
+.itemrow{border:2px solid var(--ink);background:var(--paper);padding:8px 10px;display:grid;gap:6px}
+.itemrow.dim{opacity:.62;border-style:dashed}
+.itemrow.dragging{outline:3px solid #7b4dff;opacity:.85;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.ir1{display:flex;gap:6px;align-items:center}
+.ir1 .irn{flex:1 1 auto;min-width:0;font-weight:700}
+.ir1 .irp{flex:0 0 96px;min-width:0}
+.ir1 input{min-height:42px;padding:6px 8px}
+.iveye{min-height:42px;min-width:44px;padding:0}
+.ithandle{flex:none;min-width:36px;min-height:42px;border:2px solid var(--ink);background:var(--hi);cursor:grab;touch-action:none;font-size:20px;line-height:1;padding:0}
+.ird{min-height:56px;font-size:15px;padding:6px 8px;resize:vertical}
+.itmore>summary{cursor:pointer;font-size:.92em;font-weight:700;min-height:34px;display:flex;align-items:center;color:var(--mute)}
+@media (max-width:480px){.ir1 .irp{flex-basis:78px}}
+.itemrow{padding:6px 8px;gap:4px}
+.ir1 input{min-height:40px}.iveye,.ithandle{min-height:40px}
+.ird{min-height:44px;height:44px;transition:height .15s}
+.ird:focus{height:120px}
+.itmore>summary{min-height:28px}
 </style>
 </head>
 <body>
@@ -1072,9 +1102,23 @@ function bioPlayer(l){
   const ranks=Array.from({length:10},(_,i)=>`<span class="${i<l.rank?'on':''}"></span>`).join('');
   return `${timeTag(l)}${l.party?'<span class="tag">🎭 Party</span>':''}<div class="lvl" aria-label="Livello ${l.rank} su 10"><b>${l.rank}</b><span>/10</span></div><div class="ranks">${ranks}</div>${progHTML(l)}${l.notes?rtd(l.notes,'about'):''}${condHTML(l)}${stkUp(l)}${lvHTML(l)}`;
 }
+const formPick={};
+function rollForms(){S.links.forEach(l=>{if(l.party&&l.img2)formPick[l.id]=Math.random()<.5?'t':'n'})}
+const linkImg=l=>{if(!editing&&l.party&&l.img2&&formPick[l.id]==='t'){const t=imgSrc({img:l.img2});if(t)return t}return imgSrc(l)};
+const transfHTML=l=>l.party?`<div class="fld"><small>✨ Trasformazione (versione parallela): i giocatori vedono a caso questa o l’immagine normale</small>${l.img2&&imgSrc({img:l.img2})?`<img class="portrait" style="max-height:140px;width:auto" src="${esc(imgSrc({img:l.img2}))}" alt="">`:''}<input type="file" accept="image/png,image/jpeg,image/webp" data-limg2="${l.id}" aria-label="Carica la trasformazione">${l.img2?`<button class="btn" data-act="rmImg2" data-id="${l.id}">Rimuovi trasformazione</button>`:''}</div>`:'';
+async function upLinkImg2(file,l){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
+  if(!fb||!ready){say('Per caricare immagini serve il collegamento al database.');return}
+  status('Caricamento immagine…');
+  const data=await packImg(file);
+  if(!data){status('');say('Non riesco a leggere questa immagine.');return}
+  const id='img_'+l.id+'t_'+uid();
+  try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
+  imgCache.set(id,data);const cur=S.links.find(x=>x.id===l.id);if(!cur)return;
+  status('');cur.img2='fs:'+id;touch();render()}
 function bioDM(l){
   const ranks=Array.from({length:10},(_,i)=>`<button aria-label="Livello ${i+1}" data-act="rank" data-id="${l.id}" data-n="${i+1}" class="${i<l.rank?'on':''}"></button>`).join('');
-  return `${swatchHTML(l)}<div class="fld"><small>Arcano</small><input data-k="arc" data-id="${l.id}" data-c="links" data-r="1" value="${esc(l.arc)}"></div>
+  return `${swatchHTML(l)}${transfHTML(l)}<div class="fld"><small>Arcano</small><input data-k="arc" data-id="${l.id}" data-c="links" data-r="1" value="${esc(l.arc)}"></div>
   <div class="fld"><small>Personaggio</small><input data-k="name" data-id="${l.id}" data-c="links" data-r="1" value="${esc(l.name)}"></div>
   <div class="fld"><small>Momento</small><select data-k="time" data-id="${l.id}" data-c="links" data-r="1"><option value="">—</option><option value="mattino" ${l.time==='mattino'?'selected':''}>Mattino</option><option value="sera" ${l.time==='sera'?'selected':''}>Sera</option><option value="entrambi" ${l.time==='entrambi'?'selected':''}>Mattino e sera</option></select></div>
   <label class="row"><input type="checkbox" data-a="party" data-id="${l.id}" ${l.party?'checked':''}> Membro del party</label>
@@ -1098,7 +1142,7 @@ function ovRow(l){const b=ovRowBtn(l),cond=(l.cond||'').trim();
   if(!cond)return `<div class="ovitem">${b}</div>`;
   const open=ovOpen.has(l.id);
   return `<div class="ovitem ${open?'open':''}"><div class="ovrow">${b}<button class="ovkey" data-act="ovcond" data-id="${l.id}" aria-expanded="${open}" aria-label="Condizione per ${esc(l.name||l.arc)}" title="${esc(cond.replace(/\s+/g,' ').slice(0,70))}">🔑</button></div>${open?`<div class="ovcond"><b>🔑 Condizione</b>${rtd(cond)}</div>`:''}</div>`}
-function ovRowBtn(l){const mx=l.max||5,pr=Math.min(l.prog|0,mx),mxd=l.rank>=10,ready=!mxd&&pr>=mx,c=lift(pc(l)),m=imgSrc(l),T=TIMEI[l.time];
+function ovRowBtn(l){const mx=l.max||5,pr=Math.min(l.prog|0,mx),mxd=l.rank>=10,ready=!mxd&&pr>=mx,c=lift(pc(l)),m=linkImg(l),T=TIMEI[l.time];
   const st=mxd?'★ Livello massimo':ready?'⬆ Pronto al level up':`mancano ${mx-pr}`;
   return `<button class="ov ${ready?'ready':''} ${mxd?'maxed':''} t-${l.time||'none'}" data-act="ovopen" data-id="${l.id}" style="--c:${c};--on:${textOn(c)}" aria-label="${esc(l.name||l.arc)}: livello ${l.rank}, ${st}"><span class="ovav">${m?`<img src="${esc(m)}" alt="">`:esc((l.name||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="ovmain"><span class="ovtop"><b class="ovname">${esc(l.name||l.arc)}</b>${l.party?'<i class="ovp" title="Party">🎭</i>':''}</span><span class="ovbar"><i style="width:${mxd?100:pr/mx*100}%"></i></span><span class="ovst">${st}${mxd?'':` · ${pr}/${mx}`}</span></span><span class="ovlv"><small>Lv</small>${l.rank}</span><span class="ovtime" title="${T?T[1]:'Momento non indicato'}">${T?`${T[0]}<small>${T[1]}</small>`:'<small>—</small>'}</span></button>`}
 function vOverview(items){
@@ -1117,9 +1161,9 @@ function vLinks(){
   if(!items.length)return h+'<p class="empty-msg">'+((q||lt)?'Nessun risultato per questa ricerca.':'Nessun legame ancora rivelato.')+'</p>';
   if(linkView==='overview')return h+vOverview(items);
   if(!linkIds.includes(curLink))curLink=linkIds[0];
-  const i=linkIds.indexOf(curLink),l=items[i],c=pc(l),src=imgSrc(l),many=items.length>1;
+  const i=linkIds.indexOf(curLink),l=items[i],c=pc(l),src=linkImg(l),many=items.length>1;
   const initial=x=>esc((x.name||'?').trim().charAt(0).toUpperCase()||'?');
-  h+=`<div class="roster" role="group" aria-label="Scegli il personaggio">${items.map(x=>{const m=imgSrc(x);return `<button style="--c:${lift(pc(x))};--on:${textOn(lift(pc(x)))}" data-act="lpick" data-id="${x.id}" aria-current="${x.id===curLink}" aria-label="${esc(x.name||x.arc)}" title="${esc(x.name||x.arc)}">${m?`<img src="${esc(m)}" alt="">`:initial(x)}</button>`}).join('')}</div>`;
+  h+=`<div class="roster" role="group" aria-label="Scegli il personaggio">${items.map(x=>{const m=linkImg(x);return `<button style="--c:${lift(pc(x))};--on:${textOn(lift(pc(x)))}" data-act="lpick" data-id="${x.id}" aria-current="${x.id===curLink}" aria-label="${esc(x.name||x.arc)}" title="${esc(x.name||x.arc)}">${m?`<img src="${esc(m)}" alt="">`:initial(x)}</button>`}).join('')}</div>`;
   h+=`<div class="stage ${slideDir>0?'in-next':slideDir<0?'in-prev':''}" id="stage" style="--c:${lift(c)};--on:${textOn(lift(c))}">
   <section class="pose ${l.show?'':'hid'}" aria-label="${esc(l.name||l.arc)}">${burstHTML(l)}${src?`<img class="art" src="${esc(src)}" alt="Immagine di ${esc(l.name||'personaggio')}">`:`<div class="noart" aria-hidden="true">${initial(l)}</div>`}
    ${editing?`<div class="imgtools"><label class="btn">⬆ ${l.img?'Cambia':'Carica'} immagine<input type="file" accept="image/png,image/jpeg,image/webp" data-limg="${l.id}"></label>${l.img?`<button class="btn" data-act="rmImg" data-id="${l.id}">Rimuovi</button>`:''}</div>`:''}
@@ -1186,7 +1230,7 @@ const rewAbHTML=q=>{if(!q.rewAb)return '';const a=S.abil.find(x=>x.id===q.rewAb)
   else inner=`<span class="tag">⚡ ${esc(a.name)}</span> <span class="mute">${esc(linkName(a.link))} · si ottiene completando la quest</span>`;
   return `<div class="cond"><b>🎯 Ricompensa: abilità</b>${inner}</div>`};
 const shopActs=D=>Array.isArray(D.actives)?D.actives:(D.active?[D.active]:[]);
-let shq='',shf='',shi='',shs='';
+let shq='',shf='',shi='',shs='',shv='';
 const priceNum=p=>{const m=String(p||'').replace(',','.').match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
 async function upItemImg(file,sid,iid){
   if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
@@ -1216,6 +1260,44 @@ async function upPlaneImg(file,kind){kind=kind||'plane';
   imgCache.set(id,data);const P=S.plane=S.plane||{show:false,roles:[]};if(kind==='rules')P.rulesImg='fs:'+id;else if(kind.startsWith('role:')){const r=(P.roles||[]).find(x=>x.id===kind.slice(5));if(r)r.img='fs:'+id}else P.img='fs:'+id;status('');touch();render()}
 function showPlaneZoom(w){const P=S.plane||{},u=imgSrc(w==='rules'?{img:P.rulesImg}:P);if(!u)return;const o=document.createElement('div');o.className='ovl';o.innerHTML=`<img src="${esc(u)}" alt="Aereo" style="max-width:96vw;max-height:92vh;object-fit:contain;background:#fff">`;o.addEventListener('click',()=>o.remove());o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});document.body.appendChild(o)}
 const roleMembers=r=>Array.isArray(r.members)?r.members:(r.member?[r.member]:[]);
+let dOff=null,selLayer='';
+const BM=[['normal','Normale'],['multiply','Moltiplica'],['screen','Schermo'],['overlay','Sovrapponi'],['darken','Scurisci'],['lighten','Schiarisci']];
+function layersPanel(p){
+  const L=p.layers||[],w=p.w||1000;
+  const rows=[...L].reverse().map(l=>{const u=imgSrc(l),pct=Math.round(((+l.lw||w*.4)/w)*100),op=l.op==null?1:l.op,pr=`data-pl="${p.id}" data-id="${l.id}"`;
+    return `<div class="lyrow ${selLayer===l.id?'sel':''}"><div class="lyhead"><button class="btn lybtn" data-act="lyEye" data-pl="${p.id}" data-id="${l.id}" aria-pressed="${l.vis!==false}" title="Mostra o nascondi">${l.vis!==false?'👁':'🚫'}</button>${u?`<img class="lythumb" src="${esc(u)}" alt="">`:'<span class="lythumb">?</span>'}<input ${pr} data-lyk="name" value="${esc(l.name||'')}" aria-label="Nome del livello"><button class="btn lybtn" data-act="lyUp" data-pl="${p.id}" data-id="${l.id}" aria-label="Porta sopra">↑</button><button class="btn lybtn" data-act="lyDn" data-pl="${p.id}" data-id="${l.id}" aria-label="Porta sotto">↓</button></div>
+<details class="lyopt" data-lv="lo${l.id}" ${openLv.has('lo'+l.id)?'open':''}><summary>Impostazioni${l.show?' · visibile ai giocatori':''}${l.lock?' · 🔒':''}</summary>
+<label class="row"><input type="checkbox" ${pr} data-lyk="show" ${l.show?'checked':''}> Visibile ai giocatori</label>
+<label class="row"><input type="checkbox" ${pr} data-lyk="lock" ${l.lock?'checked':''}> Blocca (non si sposta)</label>
+<div class="fld"><small>Opacità: ${Math.round(op*100)}%</small><input type="range" min="0" max="1" step="0.05" ${pr} data-lyk="op" value="${op}"></div>
+<div class="fld"><small>Dimensione: ${pct}% della mappa</small><input type="range" min="5" max="300" step="1" ${pr} data-lyk="lwp" value="${pct}"></div>
+<div class="fld"><small>Rotazione: ${Math.round(l.rot||0)}°</small><input type="range" min="-180" max="180" step="1" ${pr} data-lyk="rot" value="${l.rot||0}"></div>
+<div class="fld"><small>Fusione con la mappa</small><select ${pr} data-lyk="bm">${BM.map(([v,t])=>`<option value="${v}" ${(l.bm||'normal')===v?'selected':''}>${t}</option>`).join('')}</select></div>
+<div class="tools"><button class="btn" data-act="lySel" data-id="${l.id}">Seleziona</button><button class="btn" data-act="lyCenter" data-pl="${p.id}" data-id="${l.id}">Centra</button><button class="btn" data-act="lyDel" data-pl="${p.id}" data-id="${l.id}">Elimina</button></div></details></div>`}).join('');
+  return `<details class="card layers" data-lv="lyr" ${openLv.has('lyr')||L.length?'open':''}><summary>🖼 Livelli (${L.length})</summary><p class="mute">Come in un programma di grafica: il primo della lista sta sopra gli altri. Con lo strumento “🖼 Livelli” li trascini sulla mappa.</p>
+<div class="fld"><small>Aggiungi un livello (meglio un PNG con sfondo trasparente)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-lyadd="${p.id}" aria-label="Carica un livello"></div>
+<div class="tools"><input id="lyPath" placeholder="…oppure percorso, es. mappe/stanza.png" style="flex:1;min-width:160px" aria-label="Percorso immagine"><button class="btn" data-act="lyAddPath" data-pl="${p.id}">Aggiungi da indirizzo</button></div>
+${rows||'<p class="mute">Nessun livello.</p>'}</details>`}
+const layerDims=u=>new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=u});
+const newLayer=(p,o)=>Object.assign({id:uid(),name:'Livello',img:'',nw:0,nh:0,x:Math.round((p.w||1000)/2),y:Math.round((p.h||700)/2),lw:Math.round((p.w||1000)*.4),rot:0,op:1,bm:'normal',vis:true,show:false,lock:false},o);
+async function upLayer(file,pid){
+  const p=S.places.find(x=>x.id===pid);if(!p)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){say('Usa un file PNG, JPEG o WebP.');return}
+  if(!fb||!ready){say('Per caricare immagini serve il collegamento al database.');return}
+  status('Caricamento livello…');
+  let data=null;for(const m of [1600,1200,900,650]){data=await packSmall(file,m);if(data&&data.length<900000)break}
+  if(!data){status('');say('Non riesco a leggere questa immagine.');return}
+  const dm=await layerDims(data),id='img_lyr_'+uid();
+  try{await withTimeout(fb.putImg(id,data),30000)}catch(e){imgError(e);return}
+  imgCache.set(id,data);status('');
+  (p.layers=p.layers||[]).push(newLayer(p,{name:file.name.replace(/\.[^.]+$/,'').slice(0,40),img:'fs:'+id,nw:dm?dm[0]:0,nh:dm?dm[1]:0}));
+  selLayer=p.layers[p.layers.length-1].id;touch();render()}
+async function addLayerPath(pid,path){
+  const p=S.places.find(x=>x.id===pid);path=(path||'').trim();if(!p||!path){say('Scrivi il percorso dell’immagine.');return}
+  const u=safeSrc(path),dm=u?await layerDims(u):null;
+  if(!dm){say('Immagine non trovata: controlla il percorso e le maiuscole/minuscole.');return}
+  (p.layers=p.layers||[]).push(newLayer(p,{name:path.split('/').pop().replace(/\.[^.]+$/,'').slice(0,40),img:path,nw:dm[0],nh:dm[1]}));
+  selLayer=p.layers[p.layers.length-1].id;touch();render()}
 const planePane={};
 function roleRow(r){
   const ls=roleMembers(r).map(id=>S.links.find(x=>x.id===id)).filter(Boolean);
@@ -1264,7 +1346,7 @@ function vPlane(){
 function vShop(){
   const D=S.shop||{shops:[]},shops=D.shops||[],A=shopActs(D);
   const itemCard=it=>{const u=imgSrc(it);return `<details class="card compact item" data-lv="si${it.id}" ${openLv.has('si'+it.id)?'open':''}><summary>${u?`<img class="ithumb" src="${esc(u)}" alt="">`:''}<span class="an">${esc(it.name||'Oggetto')}</span><span class="tag price">🪙 ${esc(it.price||'—')}</span></summary>${u?`<img class="itemimg" src="${esc(u)}" alt="${esc(it.name||'Oggetto')}">`:''}${(it.eff||'').trim()?rtd(it.eff):'<p class="mute">Nessun effetto indicato.</p>'}</details>`};
-  const grid=sh=>(sh.items||[]).length?`<div class="grid shopgrid">${sh.items.map(itemCard).join('')}</div>`:'<p class="empty-msg">Il negozio è ancora vuoto.</p>';
+  const grid=sh=>{const V=(sh.items||[]).filter(i=>i.show!==false);return V.length?`<div class="grid shopgrid">${V.map(itemCard).join('')}</div>`:'<p class="empty-msg">Il negozio è ancora vuoto.</p>'};
   if(!editing){
     const act=shops.filter(x=>A.includes(x.id));
     if(!act.length)return `<section class="hero"><p class="kicker">Negozio</p><h2>Nessun negozio aperto</h2><p>Per ora non c’è nessun negozio da visitare.</p></section>`;
@@ -1272,29 +1354,46 @@ function vShop(){
     return `<section class="hero"><p class="kicker">Negozi</p><h2>Negozi aperti</h2></section>`+act.map(sh=>`<section class="shopsec"><h3 class="shname">${esc(sh.name||'Negozio')}</h3>${grid(sh)}</section>`).join('');
   }
   const o=(arr,cur)=>arr.map(([v,t])=>`<option value="${v}" ${cur===v?'selected':''}>${t}</option>`).join('');
-  const nf=[shq,shf,shi,shs].filter(Boolean).length,q=fold(shq.trim());
+  const nf=[shq,shf,shi,shs,shv].filter(Boolean).length,q=fold(shq.trim());
   let h=`<section class="hero"><p class="kicker">Solo DM</p><h2>Negozi</h2><p>Puoi aprire più negozi insieme ai giocatori, oppure nessuno.</p></section>
 <div class="card"><p class="mute" style="margin:0 0 8px">Negozi aperti ai giocatori: <b>${A.filter(id=>shops.some(x=>x.id===id)).length}</b> su ${shops.length}</p><div class="tools"><button class="btn red" data-act="addShop">+ Nuovo negozio</button><button class="btn" data-act="shopAll">Apri tutti</button><button class="btn" data-act="shopNone">Chiudi tutti</button></div></div>
 <details class="card fbar" data-lv="shf" ${openLv.has('shf')?'open':''}><summary>🔎 Filtri e ordine${nf?` (${nf} attivi)`:''}</summary><div class="fgrid">
 <input type="search" id="shq" placeholder="Cerca oggetto o effetto" value="${esc(shq)}" aria-label="Cerca oggetti">
 <select id="shf" aria-label="Negozio"><option value="">Tutti i negozi</option>${shops.map(x=>`<option value="${x.id}" ${shf===x.id?'selected':''}>${esc(x.name||'Senza nome')}</option>`).join('')}</select>
 <select id="shi" aria-label="Immagine">${o([['','Con o senza immagine'],['yes','Solo con immagine'],['no','Solo senza immagine']],shi)}</select>
+<select id="shv" aria-label="Visibilità">${o([['','Visibili e nascosti'],['yes','Solo visibili ai giocatori'],['no','Solo nascosti']],shv)}</select>
 <select id="shs" aria-label="Ordina">${o([['','Ordine di inserimento'],['name','Nome A–Z'],['pa','Prezzo crescente'],['pd','Prezzo decrescente']],shs)}</select>
 <button class="btn" data-act="resetSh">Azzera filtri</button>${shs?'<button class="btn" data-act="shApply">Applica questo ordine per sempre</button>':''}</div></details>`;
   const shown=shops.filter(x=>!shf||x.id===shf);
   if(!shops.length)return h+'<p class="empty-msg">Nessun negozio: creane uno.</p>';
   shown.forEach(sh=>{
-    let items=sh.items||[];
+    let items=sh.items||[];const total=items.length;
     if(q)items=items.filter(it=>fold((it.name||'')+' '+(it.eff||'')).includes(q));
-    if(shi==='yes')items=items.filter(it=>imgSrc(it)||(it.img||''));
+    if(shi==='yes')items=items.filter(it=>(it.img||''));
     if(shi==='no')items=items.filter(it=>!(it.img||''));
+    if(shv==='yes')items=items.filter(it=>it.show!==false);
+    if(shv==='no')items=items.filter(it=>it.show===false);
     items=sortItems(items,shs);
-    const on=A.includes(sh.id);
-    h+=`<section class="card" style="margin-top:14px"><label class="row"><input type="checkbox" data-sa="${sh.id}" ${on?'checked':''}> ${on?'● Visibile ai giocatori':'○ Nascosto ai giocatori'}</label><div class="fld"><small>Nome del negozio</small><input data-sn="${sh.id}" value="${esc(sh.name||'')}"></div>
-<p class="mute" style="margin:0 0 8px">${items.length} oggetti${items.length!==(sh.items||[]).length?` mostrati su ${(sh.items||[]).length}`:''}</p>
-<div class="grid shopgrid">${items.map(it=>{const u=imgSrc(it);return `<article class="card item-ed">${u?`<img class="itemimg" src="${esc(u)}" alt="">`:''}<div class="fld"><small>Oggetto</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="name" value="${esc(it.name||'')}"></div><div class="fld"><small>Prezzo</small><input data-si="${sh.id}" data-ii="${it.id}" data-k="price" value="${esc(it.price||'')}"></div><div class="fld"><small>Effetti / proprietà</small><textarea data-si="${sh.id}" data-ii="${it.id}" data-k="eff">${esc(it.eff||'')}</textarea></div><div class="fld"><small>Immagine (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-itimg="${sh.id}|${it.id}" aria-label="Immagine dell’oggetto">${(it.img||'')?`<button class="btn" data-act="rmItImg" data-sid="${sh.id}" data-iid="${it.id}">Rimuovi immagine</button>`:''}</div><button class="btn" data-act="delItem" data-sid="${sh.id}" data-iid="${it.id}">Elimina oggetto</button></article>`}).join('')}</div>
-<div class="tools"><button class="btn" data-act="addItem" data-sid="${sh.id}">+ Aggiungi oggetto</button><button class="btn" data-act="delShop" data-id="${sh.id}">Elimina negozio</button></div></section>`});
+    const on=A.includes(sh.id),canMove=!(q||shi||shv||shs),nv=(sh.items||[]).filter(i=>i.show!==false).length;
+    h+=`<section class="card shsec" style="margin-top:14px"><div class="shhead"><label class="row"><input type="checkbox" data-sa="${sh.id}" ${on?'checked':''}> ${on?'● Negozio aperto':'○ Negozio chiuso'}</label><span class="tag">${total} oggetti · ${nv} visibili</span></div>
+<div class="fld"><small>Nome del negozio</small><input data-sn="${sh.id}" value="${esc(sh.name||'')}"></div>
+<div class="tools"><button class="btn" data-act="shVisAll" data-sid="${sh.id}" data-v="1">👁 Mostra tutti</button><button class="btn" data-act="shVisAll" data-sid="${sh.id}" data-v="0">🚫 Nascondi tutti</button></div>
+${canMove?'':'<p class="mute" style="margin:6px 0">Con filtri o ordine attivi non puoi spostare gli oggetti: azzera i filtri.</p>'}
+<div class="itemlist" data-sid="${sh.id}">${items.map(it=>itemRow(sh,it,canMove,shops)).join('')||'<p class="mute">Nessun oggetto da mostrare.</p>'}</div>
+<div class="tools"><button class="btn red" data-act="addItem" data-sid="${sh.id}">+ Aggiungi oggetto</button><button class="btn" data-act="delShop" data-id="${sh.id}">Elimina negozio</button></div></section>`});
   return h}
+function itemRow(sh,it,canMove,shops){
+  const u=imgSrc(it),hid=it.show===false,k=`data-si="${sh.id}" data-ii="${it.id}"`,others=shops.filter(x=>x.id!==sh.id);
+  return `<article class="itemrow ${hid?'dim':''}" data-ii="${it.id}"><div class="ir1">${canMove?'<button class="ithandle" aria-label="Trascina per spostare l’oggetto" title="Trascina">⠿</button>':''}${u?`<img class="ithumb" src="${esc(u)}" alt="">`:''}<input class="irn" ${k} data-k="name" placeholder="Oggetto" value="${esc(it.name||'')}" aria-label="Nome oggetto"><input class="irp" ${k} data-k="price" placeholder="Prezzo" value="${esc(it.price||'')}" aria-label="Prezzo"><button class="btn iveye" data-act="itVis" data-sid="${sh.id}" data-iid="${it.id}" aria-pressed="${!hid}" aria-label="${hid?'Mostra ai giocatori':'Nascondi ai giocatori'}" title="${hid?'Nascosto: tocca per mostrare':'Visibile: tocca per nascondere'}">${hid?'🚫':'👁'}</button></div>
+<textarea class="ird" rows="2" ${k} data-k="eff" placeholder="Effetti / proprietà" aria-label="Effetti e proprietà">${esc(it.eff||'')}</textarea>
+<details class="itmore" data-lv="im${it.id}" ${openLv.has('im'+it.id)?'open':''}><summary>⋯ altre opzioni</summary><div class="tools">${canMove?`<button class="btn" data-act="itMv" data-sid="${sh.id}" data-iid="${it.id}" data-d="-1" aria-label="Sposta su">↑</button><button class="btn" data-act="itMv" data-sid="${sh.id}" data-iid="${it.id}" data-d="1" aria-label="Sposta giù">↓</button>`:''}${others.length?`<select data-itmv="${sh.id}|${it.id}" aria-label="Sposta in un altro negozio"><option value="">Sposta in…</option>${others.map(x=>`<option value="${x.id}">${esc(x.name||'Senza nome')}</option>`).join('')}</select>`:''}</div>
+<div class="fld"><small>Immagine (facoltativa)</small><input type="file" accept="image/png,image/jpeg,image/webp" data-itimg="${sh.id}|${it.id}" aria-label="Immagine dell’oggetto">${(it.img||'')?`<button class="btn" data-act="rmItImg" data-sid="${sh.id}" data-iid="${it.id}">Rimuovi immagine</button>`:''}</div>
+<button class="btn" data-act="delItem" data-sid="${sh.id}" data-iid="${it.id}">Elimina oggetto</button></details></article>`}
+let irDrag=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.ithandle');if(!h)return;const row=h.closest('.itemrow');if(!row)return;e.preventDefault();irDrag={row,list:row.parentElement};row.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!irDrag)return;const {row,list}=irDrag;if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-90)scrollBy(0,14);let before=null;for(const r of [...list.querySelectorAll('.itemrow')].filter(r=>r!==row)){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){before=r;break}}list.insertBefore(row,before)});
+const irEnd=()=>{if(!irDrag)return;const {row,list}=irDrag;irDrag=null;row.classList.remove('dragging');const sh=((S.shop||{}).shops||[]).find(x=>x.id===list.dataset.sid);if(sh){const m=new Map((sh.items||[]).map(i=>[i.id,i]));sh.items=[...list.querySelectorAll('.itemrow')].map(r=>m.get(r.dataset.ii)).filter(Boolean);touch();render()}};
+document.addEventListener('pointerup',irEnd);document.addEventListener('pointercancel',irEnd);
 function vQuests(){
   const all=vis(S.quests);
   const places=[...new Set(all.flatMap(placesOf))].sort();
@@ -1462,9 +1561,11 @@ async function fullBackup(){
   for(const l of S.links){if(!(l.img||'').startsWith('fs:'))continue;const id=l.img.slice(3);
     let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}
     if(isData(d))images[id]=d;else miss++}
+  for(const l of S.links){if(!(l.img2||'').startsWith('fs:'))continue;const id=l.img2.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   for(const l of S.links){if(!l.party)continue;const id='img_stk_'+l.id;let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   for(const sh of ((S.shop||{}).shops||[]))for(const it of (sh.items||[])){if(!(it.img||'').startsWith('fs:'))continue;const id=it.img.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   {const PP=S.plane||{};for(const pi of [PP.img,PP.rulesImg,...(PP.roles||[]).map(r=>r.img)]){if(!(pi||'').startsWith('fs:'))continue;const id=pi.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}}
+  for(const pl of S.places)for(const ly of (pl.layers||[])){if(!(ly.img||'').startsWith('fs:'))continue;const id=ly.img.slice(3);let d=imgCache.get(id);if(!d&&fb)try{d=await withTimeout(fb.getImg(id),15000)}catch(e){}if(isData(d))images[id]=d}
   if(miss)say(miss+' immagini non scaricate: il backup le richiama soltanto.');
   return JSON.stringify(Object.keys(images).length?Object.assign({},S,{images}):S,null,1);
 }
@@ -1566,7 +1667,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.plane&&!c.plane.show)delete c.plane;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.plane&&!c.plane.show)delete c.plane;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;c.shop.shops.forEach(x=>{x.items=(x.items||[]).filter(i=>i.show!==false)});delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.layers=(p.layers||[]).filter(l=>l.vis!==false&&l.show);p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days){const d=c.days[k];if(!d.show){delete d.t;delete d.stk}if(d.q&&!d.q.show)delete d.q;if(!d.show&&!d.q)delete c.days[k]}return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1609,10 +1710,10 @@ const tname=t=>{const l=tlink(t);return (l&&l.name)||t.name||KN[t.kind]||'?'};
 const U=p=>p.unit==='m'?'m':'ft';
 const fmt=n=>(Math.round(n*10)/10).toLocaleString('it-IT');
 const toU=(px,p)=>px/(p.gp>4?p.gp:70)*(+p.ft||(p.unit==='m'?1.5:5));
-const toolMsg=()=>({view:'',measure:'Trascina sulla mappa per misurare.',calib:'Trascina lungo un numero noto di quadretti.',move:'Trascina i token per spostarli.',draw:'Disegna con il dito o con il mouse.'}[tool]||'');
+const toolMsg=()=>({layer:'Trascina un livello per spostarlo; dimensione, opacità e rotazione sono nel pannello Livelli.',view:'',measure:'Trascina sulla mappa per misurare.',calib:'Trascina lungo un numero noto di quadretti.',move:'Trascina i token per spostarli.',draw:'Disegna con il dito o con il mouse.'}[tool]||'');
 function setTool(k){tool=k;meas=null;
   document.querySelectorAll('[data-act=tool]').forEach(b=>{const on=b.dataset.t===k;b.classList.toggle('red',on);b.setAttribute('aria-pressed',on)});
-  const svg=$('#mapsvg');if(svg)svg.style.touchAction=k==='view'?'auto':'none';
+  const svg=$('#mapsvg');if(svg){svg.style.touchAction=k==='view'?'auto':'none';svg.classList.toggle('layermode',editing&&k==='layer')}
   const sr=$('#shapeRow');if(sr)sr.classList.toggle('hide',k!=='measure');
   const m=$('#mapMsg');if(m)m.textContent=toolMsg();
   if(redraw)redraw()}
@@ -1659,7 +1760,7 @@ function placeDetail(p){
   const tb=(k,l)=>`<button class="btn ${tool===k?'red':''}" data-act="tool" data-t="${k}" aria-pressed="${tool===k}">${l}</button>`;
   const sb=(k,l)=>`<button class="btn ${shape===k?'red':''}" data-act="shape" data-s="${k}" aria-pressed="${shape===k}">${l}</button>`;
   let h=`<div class="tools"><button class="btn" data-act="backPlaces">← Luoghi</button></div><h2 style="font-size:30px">${esc(p.name||'Senza nome')}</h2>${rtd(p.desc)}`;
-  h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}"><div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
+  h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}"><div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('layer','🖼 Livelli')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
 <div class="tools ${tool==='measure'?'':'hide'}" id="shapeRow"><span class="mute">Forma:</span>${sb('line','Linea')}${sb('circle','Cerchio')}${sb('square','Quadrato')}${sb('cone','Cono')}${sb('rect','Rettangolo')}</div>
 <div class="mapscroll"><div class="mapwrap" style="width:${zoom}%;aspect-ratio:${w}/${h0};${src?'':'background:#e8dfc8'}">${src?`<img id="mapimg" src="${esc(src)}" alt="Mappa di ${esc(p.name)}">`:''}<svg id="mapsvg" viewBox="0 0 ${w} ${h0}"></svg></div></div><div class="mute" id="mapMsg" role="status">${toolMsg()}</div></div>`;
   const vt=(p.tok||[]).filter(t=>dm||t.show);
@@ -1680,7 +1781,7 @@ function placeDetail(p){
    <label class="row"><input type="checkbox" data-a="sd" data-id="${p.id}" ${p.sd?'checked':''}> Disegni visibili ai giocatori</label>
    <label class="row"><input type="checkbox" data-a="show" data-id="${p.id}" ${p.show?'checked':''}> Luogo visibile ai giocatori</label>
    <div class="tools"><label>Colore disegno <select id="dcol">${cols.map(c=>`<option value="${c[0]}" ${dcolor===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></label><button class="btn" data-act="undoDr">Annulla ultimo disegno</button><button class="btn" data-act="clrDr">Cancella disegni</button></div>
-   <h3>Token</h3>
+   ${layersPanel(p)}<h3>Token</h3>
    <div class="tools"><button class="btn red" data-act="addTok" data-kind="pg">+ PG</button><button class="btn" data-act="addTok" data-kind="png">+ PNG</button><button class="btn" data-act="addTok" data-kind="nemico">+ Nemico</button></div>
    <div class="tools">${members.length?`<select id="pmsel" aria-label="Membro del party">${members.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="addPm">+ Token del membro</button><button class="btn" data-act="addParty">Aggiungi tutto il party</button>`:'<span class="mute">Segna dei social link come “Membro del party” per avere i loro token colorati.</span>'}</div>
    <div class="tools"><b>Colori predefiniti:</b>${Object.keys(KN).map(k=>`<label class="row"><input type="color" id="kc-${k}" value="${kcol(k)}" aria-label="Colore ${KN[k]}"> ${KN[k]}</label>`).join('')}<button class="btn" data-act="kcReset">Ripristina</button></div>
@@ -1704,6 +1805,9 @@ function measSVG(p,m,gp,sw){
 function ovHTML(p){
   const w=p.w||1000,h=p.h||700,gp=p.gp>4?p.gp:70,sw=Math.max(2,w/400),r=gp*.4;let s='';
   if(!safeSrc(tmpImg[p.id]||p.img))s+=`<rect width="${w}" height="${h}" fill="#e8dfc8"/>`;
+  (p.layers||[]).filter(l=>l.vis!==false&&(editing||l.show)).forEach(l=>{const u=imgSrc(l);if(!u)return;const lw=+l.lw||w*.4,lh=lw*((l.nh||1)/(l.nw||1)),tr=`translate(${l.x==null?w/2:l.x},${l.y==null?h/2:l.y}) rotate(${l.rot||0})`;
+    s+=`<image class="lyr${l.lock?' lk':''}" data-id="${l.id}" href="${esc(u)}" x="${-lw/2}" y="${-lh/2}" width="${lw}" height="${lh}" transform="${tr}" opacity="${l.op==null?1:l.op}" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:${esc(l.bm||'normal')}"/>`;
+    if(editing&&tool==='layer'&&selLayer===l.id)s+=`<rect x="${-lw/2}" y="${-lh/2}" width="${lw}" height="${lh}" transform="${tr}" fill="none" stroke="#7b4dff" stroke-width="${sw*1.5}" stroke-dasharray="${sw*4} ${sw*3}" style="pointer-events:none"/>`});
   if(p.grid)s+=`<defs><pattern id="gpat" width="${gp}" height="${gp}" patternUnits="userSpaceOnUse"><path d="M${gp} 0H0V${gp}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#gpat)"/>`;
   (((editing||p.sd)?(p.dr||[]):[]).concat(cur?[cur]:[])).forEach(d=>{s+=`<polyline points="${d.p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${esc(d.c)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`});
   (p.tok||[]).filter(t=>editing||t.show).forEach(t=>{const c=tcol(t),nm=tname(t),si=(t.stk&&t.pm)?stkSrc(t.pm):'',r=gp*.4*(+p.ts||1)*(+t.sz||1);
@@ -1717,20 +1821,21 @@ function bindMap(){
   const im0=$('#mapimg');if(im0)im0.onerror=()=>{const m=$('#mapMsg');if(m)m.textContent='Immagine non trovata: controlla il percorso, che il file sia caricato su GitHub e le maiuscole/minuscole (anche .png e .PNG sono diversi).'};
   const im=$('#mapimg');if(im&&!p.w){im.onload=()=>{p.w=im.naturalWidth;p.h=im.naturalHeight;if(editing)touch();render()}}
   svg.style.touchAction=tool==='view'?'auto':'none';
-  let down=false;
+  svg.classList.toggle('layermode',editing&&tool==='layer');let down=false;
   const P=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*(p.w||1000),y:(e.clientY-r.top)/r.height*(p.h||700)}};
   svg.onpointerdown=e=>{const q=P(e),tk=e.target.closest&&e.target.closest('.tk');
-    if(editing&&tool==='move'&&tk){drag=(p.tok||[]).find(t=>t.id===tk.dataset.id);down=!!drag}
+    if(editing&&tool==='move'&&tk){drag=(p.tok||[]).find(t=>t.id===tk.dataset.id);dOff=null;down=!!drag}
+    else if(editing&&tool==='layer'){const ly=e.target.closest&&e.target.closest('.lyr'),L=ly&&(p.layers||[]).find(x=>x.id===ly.dataset.id);if(L&&!L.lock){drag=L;selLayer=L.id;dOff={x:(L.x==null?(p.w||1000)/2:L.x)-q.x,y:(L.y==null?(p.h||700)/2:L.y)-q.y};down=true}else{selLayer='';redraw()}}
     else if(tool==='measure'||tool==='calib'){meas={a:q,b:q,s:tool==='calib'?'line':shape};down=true}
     else if(editing&&tool==='draw'){cur={c:dcolor,p:[[Math.round(q.x),Math.round(q.y)]]};down=true}
     if(down){svg.setPointerCapture(e.pointerId);redraw()}};
   svg.onpointermove=e=>{if(!down)return;const q=P(e);
-    if(drag){drag.x=Math.round(q.x);drag.y=Math.round(q.y)}
+    if(drag){drag.x=Math.round(q.x+(dOff?dOff.x:0));drag.y=Math.round(q.y+(dOff?dOff.y:0))}
     else if(cur){const l=cur.p[cur.p.length-1];if(Math.hypot(l[0]-q.x,l[1]-q.y)>(p.w||1000)/300)cur.p.push([Math.round(q.x),Math.round(q.y)])}
     else if(meas)meas.b=q;
     redraw()};
   svg.onpointerup=svg.onpointercancel=()=>{if(!down)return;down=false;
-    if(drag){drag=null;touch()}
+    if(drag){drag=null;dOff=null;touch()}
     else if(cur){if(cur.p.length>1){(p.dr=p.dr||[]).push(cur);touch()}cur=null;redraw()}
     else if(meas&&tool==='calib'){const d=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);meas=null;askNum('Quanti quadretti misura questo tratto?').then(n=>{if(n>0&&d>5){p.gp=d/n;p.grid=true;touch()}render()})}};
 }
@@ -1763,11 +1868,11 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon','itVis','itMv','shVisAll','lyEye','lyUp','lyDn','lyCenter','lyDel','lyAddPath','rmImg2'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
-  if(t.dataset.tab){moreOpen=false;tab=t.dataset.tab;if(tab==='home')tipSeed=Math.random();if(tab==='cal'){calToday();stkBusy.clear()}render();window.scrollTo(0,0);const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');return}
+  if(t.dataset.tab){moreOpen=false;tab=t.dataset.tab;if(tab==='home')tipSeed=Math.random();if(tab==='cal'){calToday();stkBusy.clear()}if(tab==='links')rollForms();render();window.scrollTo(0,0);const vw=$('#view');vw.classList.remove('enter');void vw.offsetWidth;vw.classList.add('enter');return}
   const a=t.dataset.act,id=t.dataset.id;
   if(a==='more'){toggleMore(!moreOpen)}
   else if(a==='lprev'){stepLink(-1)}
@@ -1817,11 +1922,11 @@ document.addEventListener('click',e=>{
   else if(a==='sp'||a==='sm'){const l=find('links',id),k=t.dataset.s;l.stats=l.stats||{};const s=l.stats[k]=l.stats[k]||stat0(l,k);s.v=Math.max(0,Math.min(s.m||5,(s.v|0)+(a==='sp'?1:-1)));touch();render()}
   else if(a==='addShop'){const D=S.shop=S.shop||{active:'',shops:[]};D.shops=D.shops||[];D.shops.push({id:uid(),name:'Nuovo negozio',items:[]});touch();render()}
   else if(a==='delShop'){ask('Eliminare questo negozio?').then(ok=>{if(ok){const D=S.shop;D.shops=D.shops.filter(x=>x.id!==id);if(D.active===id)D.active='';if(Array.isArray(D.actives))D.actives=D.actives.filter(x=>x!==id);touch();render()}})}
-  else if(a==='addItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items=sh.items||[]).push({id:uid(),name:'',price:'',eff:''});touch();render()}}
+  else if(a==='addItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items=sh.items||[]).push({id:uid(),name:'',price:'',eff:'',show:true});touch();render()}}
   else if(a==='delItem'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){sh.items=sh.items.filter(x=>x.id!==t.dataset.iid);touch();render()}}
   else if(a==='shopAll'){const D=S.shop=S.shop||{shops:[]};D.actives=(D.shops||[]).map(x=>x.id);delete D.active;touch();render()}
   else if(a==='shopNone'){const D=S.shop=S.shop||{shops:[]};D.actives=[];delete D.active;touch();render()}
-  else if(a==='resetSh'){shq=shf=shi=shs='';render()}
+  else if(a==='resetSh'){shq=shf=shi=shs=shv='';render()}
   else if(a==='shApply'){const sh=(S.shop||{}).shops||[];sh.forEach(x=>{if(!shf||x.id===shf)x.items=sortItems(x.items||[],shs)});shs='';touch();render();say('Ordine applicato.')}
   else if(a==='rmItImg'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),it=sh&&(sh.items||[]).find(x=>x.id===t.dataset.iid);if(it){it.img='';touch();render()}}
   else if(a==='lview'){linkView=t.dataset.v;try{localStorage.setItem('dnd-linkview',linkView)}catch(e){}render();window.scrollTo(0,0)}
@@ -1831,6 +1936,16 @@ document.addEventListener('click',e=>{
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='qtag'){showDayQ(t.dataset.d)}
   else if(a==='pflip'){const el=document.getElementById('pf-'+id);if(!el)return;const on=el.classList.toggle('on');if(on)planeFlip.add(id);else planeFlip.delete(id);el.querySelector('.front').toggleAttribute('inert',on);el.querySelector('.back').toggleAttribute('inert',!on);el.querySelectorAll('.flipbtn').forEach(b=>b.setAttribute('aria-pressed',on))}
+  else if(a==='lyEye'){const l=((S.places.find(x=>x.id===t.dataset.pl)||{}).layers||[]).find(x=>x.id===id);if(l){l.vis=l.vis===false;touch();render()}}
+  else if(a==='lyUp'||a==='lyDn'){const A=(S.places.find(x=>x.id===t.dataset.pl)||{}).layers||[],i=A.findIndex(x=>x.id===id),j=i+(a==='lyUp'?1:-1);if(i>=0&&j>=0&&j<A.length){[A[i],A[j]]=[A[j],A[i]];touch();render()}}
+  else if(a==='lySel'){selLayer=id;setTool('layer')}
+  else if(a==='lyCenter'){const pl=S.places.find(x=>x.id===t.dataset.pl),l=((pl||{}).layers||[]).find(x=>x.id===id);if(l){l.x=Math.round((pl.w||1000)/2);l.y=Math.round((pl.h||700)/2);touch();render()}}
+  else if(a==='lyDel'){ask('Eliminare questo livello?').then(ok=>{if(ok){const pl=S.places.find(x=>x.id===t.dataset.pl);if(pl){pl.layers=(pl.layers||[]).filter(x=>x.id!==id);touch();render()}}})}
+  else if(a==='lyAddPath'){addLayerPath(t.dataset.pl,($('#lyPath')||{}).value)}
+  else if(a==='rmImg2'){const l=find('links',id);if(l){l.img2='';touch();render()}}
+  else if(a==='itVis'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),it=sh&&(sh.items||[]).find(x=>x.id===t.dataset.iid);if(it){it.show=(it.show===false);touch();render()}}
+  else if(a==='itMv'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid),A=(sh||{}).items||[],i=A.findIndex(x=>x.id===t.dataset.iid),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<A.length){[A[i],A[j]]=[A[j],A[i]];touch();render()}}
+  else if(a==='shVisAll'){const sh=((S.shop||{}).shops||[]).find(x=>x.id===t.dataset.sid);if(sh){(sh.items||[]).forEach(i=>{i.show=t.dataset.v==='1'});touch();render()}}
   else if(a==='rpane'){const d=document.getElementById('rp-'+id);if(!d)return;planePane[id]=t.dataset.p;d.querySelectorAll('.rpane').forEach(x=>x.hidden=x.dataset.p!==t.dataset.p);d.querySelectorAll('[data-act=rpane]').forEach(b=>{const on=b.dataset.p===t.dataset.p;b.classList.toggle('red',on);b.setAttribute('aria-pressed',on)})}
   else if(a==='rall'){document.querySelectorAll('details.roleopen').forEach(d=>{d.open=t.dataset.v==='1'})}
   else if(a==='roleIcon'){const r=((S.plane||{}).roles||[]).find(x=>x.id===id);if(r){r.icon=t.dataset.e;touch();render()}}
@@ -1856,10 +1971,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.prm||d.pa||d.pls||d.plimg||d.plr||t.id==='shopActive'))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.prm||d.pa||d.pls||d.plimg||d.plr||d.lyk||d.lyadd||d.limg2||d.itmv||t.id==='shopActive'))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
   if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
   if(d.pgn){S.party=S.party||{};if(d.pgn==='2')S.party.notes2=t.value;else S.party.notes=t.value;touch();return}
+  if(d.lyk){const pl=S.places.find(x=>x.id===d.pl),l=pl&&(pl.layers||[]).find(x=>x.id===d.id);if(l){let v=t.type==='checkbox'?t.checked:t.value;if(d.lyk==='op'||d.lyk==='rot')v=parseFloat(v)||0;if(d.lyk==='lwp'){l.lw=Math.round((parseFloat(v)/100)*(pl.w||1000))}else l[d.lyk]=v;touch();render()}return}
+  if(d.lyadd){const f=t.files&&t.files[0];if(f)upLayer(f,d.lyadd);t.value='';return}
+  if(d.limg2){const l=S.links.find(x=>x.id===d.limg2),f=t.files&&t.files[0];if(l&&f)upLinkImg2(f,l);t.value='';return}
+  if(d.itmv){const [sid,iid]=d.itmv.split('|'),D=S.shop||{},from=(D.shops||[]).find(x=>x.id===sid),to=(D.shops||[]).find(x=>x.id===t.value);if(from&&to&&to!==from){const it=(from.items||[]).find(x=>x.id===iid);if(it){from.items=from.items.filter(x=>x.id!==iid);(to.items=to.items||[]).push(it);touch();render()}}return}
   if(d.pls){const P=S.plane=S.plane||{show:false,roles:[]};P.show=t.checked;touch();render();return}
   if(d.plimg){const f=t.files&&t.files[0];if(f)upPlaneImg(f,d.plimg);t.value='';return}
   if(d.plr){const P=S.plane=S.plane||{show:false,roles:[]};P.rules=t.value;touch();return}
@@ -1871,7 +1990,7 @@ document.addEventListener('change',e=>{
   if(d.si){const sh=((S.shop||{}).shops||[]).find(x=>x.id===d.si),it=sh&&(sh.items||[]).find(x=>x.id===d.ii);if(it){it[d.k]=t.value;touch()}return}
   if(d.sa){const D=S.shop=S.shop||{shops:[]};let A=shopActs(D).slice();A=t.checked?[...new Set([...A,d.sa])]:A.filter(x=>x!==d.sa);D.actives=A;delete D.active;touch();render();return}
   if(d.itimg){const [sid,iid]=d.itimg.split('|'),f=t.files&&t.files[0];if(f)upItemImg(f,sid,iid);t.value='';return}
-  if(t.id==='shf'||t.id==='shi'||t.id==='shs'){if(t.id==='shf')shf=t.value;else if(t.id==='shi')shi=t.value;else shs=t.value;render();return}
+  if(t.id==='shf'||t.id==='shi'||t.id==='shs'||t.id==='shv'){if(t.id==='shf')shf=t.value;else if(t.id==='shi')shi=t.value;else if(t.id==='shv')shv=t.value;else shs=t.value;render();return}
   if(d.pb){(S.party=S.party||{});S.party.bonus=S.party.bonus||{};S.party.bonus[d.pb]=parseInt(t.value)||0;touch();render();return}
   if(d.pc){const l=S.links.find(x=>x.id===d.id);if(l){l.cur=l.cur||{};const v=t.value.trim();if(v==='')delete l.cur[d.pc];else{const old=l.cur[d.pc],nv=parseInt(v)||0;l.cur[d.pc]=nv;l.stats=l.stats||{};const st=l.stats[d.pc]=l.stats[d.pc]||{v:0,m:5};st.m=statMax(nv);st.v=(old!==undefined&&nv>old)?0:Math.min(st.v|0,st.m)}touch();render()}return}
   if(t.id==='mapfile'){const p=S.places.find(x=>x.id===curPlace);if(p&&t.files[0])upMap(t.files[0],p);return}
@@ -1956,7 +2075,7 @@ async function importBackup(file){
 }
 
 const hadLocal=(()=>{try{return !!localStorage.getItem('dnd-state')}catch(e){return false}})();
-loadLocal();calToday();render();connect();
+loadLocal();calToday();rollForms();render();connect();
 </script>
 </body>
 </html>
