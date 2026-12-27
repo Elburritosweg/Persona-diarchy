@@ -719,6 +719,23 @@ details.planerules>summary{cursor:pointer;font-weight:800;font-size:1.05em;min-h
 .ird{min-height:44px;height:44px;transition:height .15s}
 .ird:focus{height:120px}
 .itmore>summary{min-height:28px}
+.turnbar{border:3px solid var(--ink);background:var(--paper);padding:8px 10px;margin:0 0 10px}
+.tbhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.tbctl{display:flex;gap:6px;margin-left:auto}
+.tbctl .btn{min-height:38px;padding:0 12px;font-size:14px}
+.tbrow{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px}
+.tchip{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border:2px solid var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--paper));min-height:46px;position:relative}
+.tchip.cur{border-width:4px;box-shadow:0 0 0 3px var(--c),0 4px 0 var(--ink);background:color-mix(in srgb,var(--c) 45%,var(--paper));transform:translateY(-2px)}
+.tchip.dim{opacity:.55;border-style:dashed}
+.tchip.dragging{outline:3px solid #7b4dff;opacity:.9}
+.tdot{width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--on);display:grid;place-items:center;font-size:12px;font-weight:800;overflow:hidden;flex:none}
+.tdot img{width:100%;height:100%;object-fit:cover}
+.tnow{font-style:normal}
+.thandle2{min-width:28px;min-height:38px;border:0;background:transparent;font-size:18px;cursor:grab;touch-action:none;padding:0;color:var(--ink)}
+.turnsp>summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+.trow2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed var(--ink)}
+.trow2 input:not([type=checkbox]):not([type=color]){flex:1;min-width:120px}
+.trow2 .grow{flex:1;min-width:100px}
 </style>
 </head>
 <body>
@@ -865,14 +882,10 @@ function choose(msg,opts){return new Promise(res=>{
   o.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){o.remove();res(b.dataset.v)}});
   document.body.appendChild(o);o.querySelector('button').focus()})}
 async function conflict(){
-  hold=true;
-  if(asking)return;
-  asking=true;
-  const c=await choose('Questo dispositivo ha modifiche mai salvate online, diverse dalla versione sul database. Quale vuoi tenere? La versione scartata viene sovrascritta.',[['online','Usa la versione online'],['mine','Pubblica la mia (PIN)'],['later','Decidi dopo']]);
-  if(c==='online')useRemote(remote);
-  else if(c==='mine'&&(dmAuth||await askPin())){hold=false;flush()}
-  if(hold)status('Salvataggio online in pausa: premi il tasto DM per scegliere quale versione tenere.');
-  asking=false;
+  /* nessuna domanda: vince sempre la versione più recente (per data dell'ultima modifica) */
+  const r=remote||{},rt=r.ts||0,lt=S.ts||0;
+  if(!dmAuth||rt>lt){useRemote(r);status('Aggiornato con la versione più recente ✓');return}
+  hold=false;flush();
 }
 /* chiamata quando il DM entra in modalità DM */
 function onDM(){
@@ -1260,6 +1273,31 @@ async function upPlaneImg(file,kind){kind=kind||'plane';
   imgCache.set(id,data);const P=S.plane=S.plane||{show:false,roles:[]};if(kind==='rules')P.rulesImg='fs:'+id;else if(kind.startsWith('role:')){const r=(P.roles||[]).find(x=>x.id===kind.slice(5));if(r)r.img='fs:'+id}else P.img='fs:'+id;status('');touch();render()}
 function showPlaneZoom(w){const P=S.plane||{},u=imgSrc(w==='rules'?{img:P.rulesImg}:P);if(!u)return;const o=document.createElement('div');o.className='ovl';o.innerHTML=`<img src="${esc(u)}" alt="Aereo" style="max-width:96vw;max-height:92vh;object-fit:contain;background:#fff">`;o.addEventListener('click',()=>o.remove());o.addEventListener('keydown',e=>{if(e.key==='Escape')o.remove()});document.body.appendChild(o)}
 const roleMembers=r=>Array.isArray(r.members)?r.members:(r.member?[r.member]:[]);
+const turnsOf=p=>p.turns||(p.turns=[]);
+function tInfo(p,e){const t=e.tok?(p.tok||[]).find(x=>x.id===e.tok):null;
+  if(e.tok&&!t)return null;
+  if(t)return {name:tname(t),color:tcol(t),vis:!!t.show,stk:(t.stk&&t.pm)?stkSrc(t.pm):''};
+  return {name:e.name||'Turno',color:/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'#9aa6d8',vis:e.show!==false,stk:''}}
+const turnList=p=>turnsOf(p).map(e=>({e,i:tInfo(p,e)})).filter(x=>x.i);
+function addTurn(p,t){const T=turnsOf(p);if(T.some(e=>e.tok===t.id))return;const e={id:uid(),tok:t.id};T.push(e);if(!p.turnCur)p.turnCur=e.id}
+function turnBar(p){
+  const L=turnList(p),V=editing?L:L.filter(x=>x.i.vis);
+  if(!editing&&(p.tshow===false||!V.length))return '';
+  const cur=p.turnCur;
+  const chips=V.map(({e,i})=>{const c=lift(i.color);return `<div class="tchip ${cur===e.id?'cur':''} ${i.vis?'':'dim'}" data-tid="${e.id}" style="--c:${c};--on:${textOn(c)}">${editing?'<button class="thandle2" aria-label="Trascina per riordinare">⠿</button>':''}<span class="tdot">${i.stk?`<img src="${esc(i.stk)}" alt="">`:esc((i.name||'?').slice(0,2).toUpperCase())}</span><b>${esc(i.name)}</b>${cur===e.id?'<i class="tnow">▶</i>':''}</div>`}).join('');
+  return `<div class="turnbar" id="turnbar"><div class="tbhead"><b>⚔️ Turni</b><span class="tag">Round ${p.round||1}</span>${editing?`<span class="tbctl"><button class="btn" data-act="tprev" aria-label="Turno precedente">◀</button><button class="btn red" data-act="tnext">Prossimo ▶</button><button class="btn" data-act="treset" title="Riparti dal round 1" aria-label="Azzera i turni">⟲</button></span>`:''}</div><div class="tbrow" data-pid="${p.id}">${chips||'<span class="mute">Nessun turno: aggiungi dei token o delle voci.</span>'}</div></div>`}
+function turnsPanel(p){const L=turnList(p);
+  return `<details class="card turnsp" data-lv="tp" ${openLv.has('tp')?'open':''}><summary>⚔️ Turni (${L.length})</summary>
+<p class="mute" style="margin:0 0 8px">I token che aggiungi alla mappa entrano da soli nei turni. Trascina le voci nella barra per ordinarle.</p>
+<label class="row"><input type="checkbox" data-tsh="${p.id}" ${p.tshow===false?'':'checked'}> Mostra la barra dei turni ai giocatori</label>
+<div class="tools"><button class="btn" data-act="taddall">+ Aggiungi tutti i token</button></div>
+<div class="tools"><input id="tnName" placeholder="Voce libera (es. Trappola, Boss)" style="flex:1;min-width:150px" aria-label="Nome della voce"><input type="color" id="tnCol" value="#9aa6d8" aria-label="Colore"><button class="btn" data-act="tadd">+ Voce</button></div>
+${L.map(({e,i},n)=>`<div class="trow2"><span class="tdot" style="--c:${lift(i.color)};--on:${textOn(lift(i.color))}">${esc((i.name||'?').slice(0,2).toUpperCase())}</span>${e.tok?`<b class="grow">${esc(i.name)}</b><span class="mute">${i.vis?'token':'token nascosto'}</span>`:`<input data-tn="${e.id}" value="${esc(e.name||'')}" aria-label="Nome voce"><label class="row"><input type="checkbox" data-tes="${e.id}" ${e.show!==false?'checked':''}> Visibile</label>`}<button class="btn" data-act="tmv" data-eid="${e.id}" data-d="-1" ${n?'':'disabled'} aria-label="Sposta su">↑</button><button class="btn" data-act="tmv" data-eid="${e.id}" data-d="1" ${n<L.length-1?'':'disabled'} aria-label="Sposta giù">↓</button><button class="btn" data-act="tdel" data-eid="${e.id}" aria-label="Togli dai turni">✕</button></div>`).join('')||'<p class="mute">Nessun turno.</p>'}</details>`}
+let tDrag=null;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.thandle2');if(!h)return;const chip=h.closest('.tchip'),row=chip&&chip.parentElement;if(!row)return;e.preventDefault();tDrag={chip,row};chip.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!tDrag)return;const {chip,row}=tDrag,rb=row.getBoundingClientRect();if(e.clientX<rb.left+50)row.scrollLeft-=14;else if(e.clientX>rb.right-50)row.scrollLeft+=14;let before=null;for(const c of [...row.querySelectorAll('.tchip')].filter(c=>c!==chip)){const b=c.getBoundingClientRect();if(e.clientX<b.left+b.width/2){before=c;break}}row.insertBefore(chip,before)});
+const tEnd=()=>{if(!tDrag)return;const {chip,row}=tDrag;tDrag=null;chip.classList.remove('dragging');const p=S.places.find(x=>x.id===row.dataset.pid);if(p){const m=new Map(turnsOf(p).map(x=>[x.id,x]));p.turns=[...row.querySelectorAll('.tchip')].map(c=>m.get(c.dataset.tid)).filter(Boolean);touch();render()}};
+document.addEventListener('pointerup',tEnd);document.addEventListener('pointercancel',tEnd);
 let dOff=null,selLayer='';
 const BM=[['normal','Normale'],['multiply','Moltiplica'],['screen','Schermo'],['overlay','Sovrapponi'],['darken','Scurisci'],['lighten','Schiarisci']];
 function layersPanel(p){
@@ -1667,7 +1705,7 @@ ${quickHTML()}
 <section class="parch" aria-label="Riassunto della scorsa sessione"><p class="when">${esc(H.recapDate||'Ultima sessione')}</p><h3>${esc(H.recapTitle||'Cosa è successo nella scorsa sessione')}</h3>${hasRecap?rtd(H.recap):'<p><i>Il DM non ha ancora scritto il riassunto.</i></p>'}</section>
 <h3 class="subh">Regole del tavolo</h3>${rules.length?`<div class="grid rules">${rules.map(r=>`<article class="card rule"><h3>${esc(r.title)}</h3>${rtd(r.text)}</article>`).join('')}</div>`:'<p class="empty-msg">Nessuna regola ancora scritta.</p>'}`;
 }
-function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.plane&&!c.plane.show)delete c.plane;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;c.shop.shops.forEach(x=>{x.items=(x.items||[]).filter(i=>i.show!==false)});delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.layers=(p.layers||[]).filter(l=>l.vis!==false&&l.show);p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
+function playerData(){const c=JSON.parse(JSON.stringify(S));c.links=c.links.filter(x=>x.show);c.links.forEach(l=>{delete l.dmnote});delete c.party;if(c.plane&&!c.plane.show)delete c.plane;if(c.shop){const AA=shopActs(c.shop);c.shop.shops=(c.shop.shops||[]).filter(x=>AA.includes(x.id));c.shop.actives=AA;c.shop.shops.forEach(x=>{x.items=(x.items||[]).filter(i=>i.show!==false)});delete c.shop.active}c.cfg=Object.assign({},S.cfg,{allDM:false});c.quests=c.quests.filter(x=>x.show);c.abil=c.abil.filter(x=>x.show&&okLv(x));c.places=(c.places||[]).filter(x=>x.show);c.places.forEach(p=>{p.layers=(p.layers||[]).filter(l=>l.vis!==false&&l.show);p.turns=(p.turns||[]).filter(e=>e.tok||e.show!==false);if(p.tshow===false)p.turns=[];p.tok=(p.tok||[]).filter(t=>t.show);if(!p.sd)p.dr=[]});
   c.links.forEach(l=>{if(!l.pre)l.lv=(l.lv||[]).map((t,i)=>i<l.rank+((S.cfg&&S.cfg.zar)?1:0)?t:'')});
   for(const k in c.days){const d=c.days[k];if(!d.show){delete d.t;delete d.stk}if(d.q&&!d.q.show)delete d.q;if(!d.show&&!d.q)delete c.days[k]}return c}
 function vData(){return `<div class="card"><h3>Backup e sito esterno</h3>
@@ -1760,7 +1798,7 @@ function placeDetail(p){
   const tb=(k,l)=>`<button class="btn ${tool===k?'red':''}" data-act="tool" data-t="${k}" aria-pressed="${tool===k}">${l}</button>`;
   const sb=(k,l)=>`<button class="btn ${shape===k?'red':''}" data-act="shape" data-s="${k}" aria-pressed="${shape===k}">${l}</button>`;
   let h=`<div class="tools"><button class="btn" data-act="backPlaces">← Luoghi</button></div><h2 style="font-size:30px">${esc(p.name||'Senza nome')}</h2>${rtd(p.desc)}`;
-  h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}"><div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('layer','🖼 Livelli')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
+  h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}">${turnBar(p)}<div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('layer','🖼 Livelli')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
 <div class="tools ${tool==='measure'?'':'hide'}" id="shapeRow"><span class="mute">Forma:</span>${sb('line','Linea')}${sb('circle','Cerchio')}${sb('square','Quadrato')}${sb('cone','Cono')}${sb('rect','Rettangolo')}</div>
 <div class="mapscroll"><div class="mapwrap" style="width:${zoom}%;aspect-ratio:${w}/${h0};${src?'':'background:#e8dfc8'}">${src?`<img id="mapimg" src="${esc(src)}" alt="Mappa di ${esc(p.name)}">`:''}<svg id="mapsvg" viewBox="0 0 ${w} ${h0}"></svg></div></div><div class="mute" id="mapMsg" role="status">${toolMsg()}</div></div>`;
   const vt=(p.tok||[]).filter(t=>dm||t.show);
@@ -1781,7 +1819,7 @@ function placeDetail(p){
    <label class="row"><input type="checkbox" data-a="sd" data-id="${p.id}" ${p.sd?'checked':''}> Disegni visibili ai giocatori</label>
    <label class="row"><input type="checkbox" data-a="show" data-id="${p.id}" ${p.show?'checked':''}> Luogo visibile ai giocatori</label>
    <div class="tools"><label>Colore disegno <select id="dcol">${cols.map(c=>`<option value="${c[0]}" ${dcolor===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></label><button class="btn" data-act="undoDr">Annulla ultimo disegno</button><button class="btn" data-act="clrDr">Cancella disegni</button></div>
-   ${layersPanel(p)}<h3>Token</h3>
+   ${turnsPanel(p)}${layersPanel(p)}<h3>Token</h3>
    <div class="tools"><button class="btn red" data-act="addTok" data-kind="pg">+ PG</button><button class="btn" data-act="addTok" data-kind="png">+ PNG</button><button class="btn" data-act="addTok" data-kind="nemico">+ Nemico</button></div>
    <div class="tools">${members.length?`<select id="pmsel" aria-label="Membro del party">${members.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="addPm">+ Token del membro</button><button class="btn" data-act="addParty">Aggiungi tutto il party</button>`:'<span class="mute">Segna dei social link come “Membro del party” per avere i loro token colorati.</span>'}</div>
    <div class="tools"><b>Colori predefiniti:</b>${Object.keys(KN).map(k=>`<label class="row"><input type="color" id="kc-${k}" value="${kcol(k)}" aria-label="Colore ${KN[k]}"> ${KN[k]}</label>`).join('')}<button class="btn" data-act="kcReset">Ripristina</button></div>
@@ -1821,7 +1859,7 @@ function bindMap(){
   const im0=$('#mapimg');if(im0)im0.onerror=()=>{const m=$('#mapMsg');if(m)m.textContent='Immagine non trovata: controlla il percorso, che il file sia caricato su GitHub e le maiuscole/minuscole (anche .png e .PNG sono diversi).'};
   const im=$('#mapimg');if(im&&!p.w){im.onload=()=>{p.w=im.naturalWidth;p.h=im.naturalHeight;if(editing)touch();render()}}
   svg.style.touchAction=tool==='view'?'auto':'none';
-  svg.classList.toggle('layermode',editing&&tool==='layer');let down=false;
+  svg.classList.toggle('layermode',editing&&tool==='layer');{const cc=$('.tchip.cur');if(cc){const r=cc.parentElement;r.scrollLeft=cc.offsetLeft-r.clientWidth/2+cc.clientWidth/2}}let down=false;
   const P=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*(p.w||1000),y:(e.clientY-r.top)/r.height*(p.h||700)}};
   svg.onpointerdown=e=>{const q=P(e),tk=e.target.closest&&e.target.closest('.tk');
     if(editing&&tool==='move'&&tk){drag=(p.tok||[]).find(t=>t.id===tk.dataset.id);dOff=null;down=!!drag}
@@ -1868,7 +1906,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon','itVis','itMv','shVisAll','lyEye','lyUp','lyDn','lyCenter','lyDel','lyAddPath','rmImg2'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon','itVis','itMv','shVisAll','lyEye','lyUp','lyDn','lyCenter','lyDel','lyAddPath','rmImg2','tnext','tprev','treset','tadd','taddall','tdel','tmv'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -1936,6 +1974,12 @@ document.addEventListener('click',e=>{
   else if(a==='stu'){const l=find('links',id),k=t.dataset.s;l.cur=l.cur||{};const nv=(l.cur[k]!==undefined?l.cur[k]:10)+1;l.cur[k]=nv;l.stats=l.stats||{};l.stats[k]={v:0,m:statMax(nv)};touch();render()}
   else if(a==='qtag'){showDayQ(t.dataset.d)}
   else if(a==='pflip'){const el=document.getElementById('pf-'+id);if(!el)return;const on=el.classList.toggle('on');if(on)planeFlip.add(id);else planeFlip.delete(id);el.querySelector('.front').toggleAttribute('inert',on);el.querySelector('.back').toggleAttribute('inert',!on);el.querySelectorAll('.flipbtn').forEach(b=>b.setAttribute('aria-pressed',on))}
+  else if(a==='tnext'||a==='tprev'){const p=find('places',curPlace),L=turnList(p);if(!L.length)return;let i=L.findIndex(x=>x.e.id===p.turnCur);if(a==='tnext'){i=i<0?0:i+1;if(i>=L.length){i=0;p.round=(p.round||1)+1}}else{i=i<0?0:i-1;if(i<0){i=L.length-1;p.round=Math.max(1,(p.round||1)-1)}}p.turnCur=L[i].e.id;touch();render()}
+  else if(a==='treset'){const p=find('places',curPlace),L=turnList(p);p.round=1;p.turnCur=L[0]?L[0].e.id:'';touch();render()}
+  else if(a==='taddall'){const p=find('places',curPlace);(p.tok||[]).forEach(t=>addTurn(p,t));touch();render()}
+  else if(a==='tadd'){const p=find('places',curPlace),n=(($('#tnName')||{}).value||'').trim();if(!n){say('Scrivi un nome per la voce.');return}const e={id:uid(),name:n,color:($('#tnCol')||{}).value||'#9aa6d8',show:true};turnsOf(p).push(e);if(!p.turnCur)p.turnCur=e.id;touch();render()}
+  else if(a==='tdel'){const p=find('places',curPlace);p.turns=turnsOf(p).filter(e=>e.id!==t.dataset.eid);if(!p.turns.some(e=>e.id===p.turnCur))p.turnCur=p.turns[0]?p.turns[0].id:'';touch();render()}
+  else if(a==='tmv'){const p=find('places',curPlace),A=turnsOf(p),i=A.findIndex(x=>x.id===t.dataset.eid),j=i+(+t.dataset.d);if(i>=0&&j>=0&&j<A.length){[A[i],A[j]]=[A[j],A[i]];touch();render()}}
   else if(a==='lyEye'){const l=((S.places.find(x=>x.id===t.dataset.pl)||{}).layers||[]).find(x=>x.id===id);if(l){l.vis=l.vis===false;touch();render()}}
   else if(a==='lyUp'||a==='lyDn'){const A=(S.places.find(x=>x.id===t.dataset.pl)||{}).layers||[],i=A.findIndex(x=>x.id===id),j=i+(a==='lyUp'?1:-1);if(i>=0&&j>=0&&j<A.length){[A[i],A[j]]=[A[j],A[i]];touch();render()}}
   else if(a==='lySel'){selLayer=id;setTool('layer')}
@@ -1958,10 +2002,10 @@ document.addEventListener('click',e=>{
   else if(a==='rmPlImg'){if(S.plane){const w=t.dataset.what||'plane';if(w==='plane')S.plane.img='';else if(w==='rules')S.plane.rulesImg='';else{const r=(S.plane.roles||[]).find(x=>x.id===w.slice(5));if(r)r.img=''}touch();render()}}
   else if(a==='goQ'){qFilter='all';qPlace='';qq='';render();const el=document.getElementById('q-'+id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2200)}}
   else if(a==='newQAb'){const q=find('quests',id),lk=($('#nqLink')||{}).value;if(!lk){say('Crea prima un social link da collegare.');return}const ab={id:uid(),name:'Ricompensa: '+(q.title||'quest'),desc:'',link:lk,rank:1,giant:false,util:false,show:false};S.abil.push(ab);q.rewAb=ab.id;touch();render();say('Abilità creata: modificala nella scheda Abilità.')}
-  else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;(p.tok=p.tok||[]).push({id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false});i++});touch();render()}
+  else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;const nt={id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false};(p.tok=p.tok||[]).push(nt);addTurn(p,nt);i++});touch();render()}
   else if(a==='kcReset'){delete S.kc;touch();render()}
-  else if(a==='addTok'){const p=find('places',curPlace),k=t.dataset.kind;(p.tok=p.tok||[]).push({id:uid(),name:KN[k],kind:k,x:Math.round((p.w||1000)/2),y:Math.round((p.h||700)/2),show:false});touch();render()}
-  else if(a==='delTok'){const p=find('places',t.dataset.pl);p.tok=p.tok.filter(k=>k.id!==t.dataset.tk);touch();render()}
+  else if(a==='addTok'){const p=find('places',curPlace),k=t.dataset.kind;const nt={id:uid(),name:KN[k],kind:k,x:Math.round((p.w||1000)/2),y:Math.round((p.h||700)/2),show:false};(p.tok=p.tok||[]).push(nt);addTurn(p,nt);touch();render()}
+  else if(a==='delTok'){const p=find('places',t.dataset.pl);const tid=t.dataset.tk;p.tok=p.tok.filter(k=>k.id!==tid);p.turns=(p.turns||[]).filter(e=>e.tok!==tid);if(!p.turns.some(e=>e.id===p.turnCur))p.turnCur=p.turns[0]?p.turns[0].id:'';touch();render()}
   else if(a==='undoDr'){const p=find('places',curPlace);(p.dr||[]).pop();touch();render()}
   else if(a==='clrDr'){ask('Cancellare tutti i disegni?').then(ok=>{if(ok){find('places',curPlace).dr=[];touch();render()}})}
   else if(a==='expAll'||a==='expPl'){const j=JSON.stringify(a==='expAll'?S:playerData(),null,1),ta=$('#dataT'),msg=m=>$('#dataMsg').textContent=m;ta.value=j;ta.select();
@@ -1971,10 +2015,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   const d=t.dataset||{};
-  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.prm||d.pa||d.pls||d.plimg||d.plr||d.lyk||d.lyadd||d.limg2||d.itmv||t.id==='shopActive'))return;
+  if(!editing&&(d.k||d.a||d.pt||d.ps||d.hm||d.rl||d.limg||d.tk||d.cfg||t.id==='unit'||(t.id&&t.id.startsWith('kc-'))||t.id==='mapfile'||t.id==='bkFile'||t.id==='impfile'||d.pb||d.pc||d.pn||d.pgn||d.sn||d.si||d.sa||d.itimg||d.pr||d.prm||d.pa||d.pls||d.plimg||d.plr||d.tn||d.tes||d.tsh||d.lyk||d.lyadd||d.limg2||d.itmv||t.id==='shopActive'))return;
   if(d.stk){const f=t.files&&t.files[0];if(f)upSticker(f,d.stk);t.value='';return}
   if(d.pn){const l=S.links.find(x=>x.id===d.pn);if(l){l.dmnote=t.value;touch()}return}
   if(d.pgn){S.party=S.party||{};if(d.pgn==='2')S.party.notes2=t.value;else S.party.notes=t.value;touch();return}
+  if(d.tsh){const p=S.places.find(x=>x.id===d.tsh);if(p){p.tshow=t.checked;touch();render()}return}
+  if(d.tn||d.tes){const p=S.places.find(x=>x.id===curPlace),e=p&&turnsOf(p).find(x=>x.id===(d.tn||d.tes));if(e){if(d.tn)e.name=t.value;else e.show=t.checked;touch();render()}return}
   if(d.lyk){const pl=S.places.find(x=>x.id===d.pl),l=pl&&(pl.layers||[]).find(x=>x.id===d.id);if(l){let v=t.type==='checkbox'?t.checked:t.value;if(d.lyk==='op'||d.lyk==='rot')v=parseFloat(v)||0;if(d.lyk==='lwp'){l.lw=Math.round((parseFloat(v)/100)*(pl.w||1000))}else l[d.lyk]=v;touch();render()}return}
   if(d.lyadd){const f=t.files&&t.files[0];if(f)upLayer(f,d.lyadd);t.value='';return}
   if(d.limg2){const l=S.links.find(x=>x.id===d.limg2),f=t.files&&t.files[0];if(l&&f)upLinkImg2(f,l);t.value='';return}
