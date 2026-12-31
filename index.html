@@ -736,6 +736,31 @@ details.planerules>summary{cursor:pointer;font-weight:800;font-size:1.05em;min-h
 .trow2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px dashed var(--ink)}
 .trow2 input:not([type=checkbox]):not([type=color]){flex:1;min-width:120px}
 .trow2 .grow{flex:1;min-width:100px}
+.sect{margin:10px 0;border:2px solid var(--ink);padding:0 12px 10px;background:var(--paper)}
+.sect>summary{cursor:pointer;font-weight:800;min-height:46px;display:flex;align-items:center}
+.tokrow>summary .tmini{flex:none;font-size:16px;letter-spacing:2px}
+.tokrow>summary .tvis{flex:none}
+.tkf{margin:12px 0}.tkf small,.tkf2 small{display:block;font-weight:700;margin-bottom:4px}
+.tkf2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stepper{display:flex;align-items:center;gap:14px}.stepper .btn{min-width:52px}.stepper b{min-width:48px;text-align:center}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+.stbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;min-height:58px;font:inherit}
+.stbtn span{font-size:22px;line-height:1}.stbtn small{font-size:11px;font-weight:700;text-align:center;line-height:1.1}
+.stbtn.on{background:#e3bd55;color:#130d1c;box-shadow:inset 0 0 0 2px #130d1c}
+.tokinfo{border:3px solid var(--ink);background:var(--paper);padding:8px 10px;margin-top:8px}
+.tihead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tihead b{flex:1;min-width:80px}
+.stchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.stchip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:2px solid var(--ink);background:#e3bd55;color:#130d1c;font-weight:800}
+.stpick{margin-top:8px}.stpick>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+@media (max-width:600px){
+  .mapbox .tools{gap:6px;margin:6px 0}
+  .mapbox .tools .btn{min-height:40px;padding:0 10px;font-size:14px}
+  .mapbox .tools label{font-size:14px}
+  .mapbox .tools input[type=range]{width:90px!important}
+  .tchip{min-height:40px;padding:2px 8px 2px 4px}
+  .tdot{width:26px;height:26px}
+  .turnbar{padding:6px 8px;margin-bottom:6px}
+}
 </style>
 </head>
 <body>
@@ -1293,6 +1318,34 @@ function turnsPanel(p){const L=turnList(p);
 <div class="tools"><button class="btn" data-act="taddall">+ Aggiungi tutti i token</button></div>
 <div class="tools"><input id="tnName" placeholder="Voce libera (es. Trappola, Boss)" style="flex:1;min-width:150px" aria-label="Nome della voce"><input type="color" id="tnCol" value="#9aa6d8" aria-label="Colore"><button class="btn" data-act="tadd">+ Voce</button></div>
 ${L.map(({e,i},n)=>`<div class="trow2"><span class="tdot" style="--c:${lift(i.color)};--on:${textOn(lift(i.color))}">${esc((i.name||'?').slice(0,2).toUpperCase())}</span>${e.tok?`<b class="grow">${esc(i.name)}</b><span class="mute">${i.vis?'token':'token nascosto'}</span>`:`<input data-tn="${e.id}" value="${esc(e.name||'')}" aria-label="Nome voce"><label class="row"><input type="checkbox" data-tes="${e.id}" ${e.show!==false?'checked':''}> Visibile</label>`}<button class="btn" data-act="tmv" data-eid="${e.id}" data-d="-1" ${n?'':'disabled'} aria-label="Sposta su">↑</button><button class="btn" data-act="tmv" data-eid="${e.id}" data-d="1" ${n<L.length-1?'':'disabled'} aria-label="Sposta giù">↓</button><button class="btn" data-act="tdel" data-eid="${e.id}" aria-label="Togli dai turni">✕</button></div>`).join('')||'<p class="mute">Nessun turno.</p>'}</details>`}
+const STS=[['avv','🤢','Avvelenato'],['spav','😱','Spaventato'],['aff','✊','Afferrato'],['acc','🕶️','Accecato'],['affa','💖','Affascinato'],['ass','🔇','Assordato'],['inc','💫','Incapacitato'],['inv','👻','Invisibile'],['par','⚡','Paralizzato'],['pie','🗿','Pietrificato'],['pro','⬇️','Prono'],['tra','⛓️','Trattenuto'],['sto','💥','Stordito'],['pri','💤','Privo di sensi'],['con','🎯','Concentrazione'],['fia','🔥','In fiamme'],['mor','💀','Morente'],['ben','✨','Benedetto']];
+const STI=Object.fromEntries(STS.map(([i,e])=>[i,e])),STL=Object.fromEntries(STS.map(([i,e,l])=>[i,l]));
+let selTok='',dragMoved=false;
+function tkBadges(t,r,sw,scale){
+  const ids=(t.st||[]).filter(id=>STI[id]);if(!ids.length)return '';
+  const br=Math.max(r*.4,7/scale),fs=br*1.35,show=ids.slice(0,2),extra=ids.length-show.length,at=i=>({x:r*.82,y:-r*.82+i*br*2.1});
+  let h=show.map((id,i)=>{const o=at(i);return `<g transform="translate(${o.x},${o.y})"><circle r="${br}" fill="#fff" stroke="#130d1c" stroke-width="${sw*.9}"/><text text-anchor="middle" dy=".36em" font-size="${fs}" style="pointer-events:none">${STI[id]}</text></g>`}).join('');
+  if(extra>0){const o=at(show.length);h+=`<g transform="translate(${o.x},${o.y})"><circle r="${br*.85}" fill="#130d1c" stroke="#fff" stroke-width="${sw*.7}"/><text text-anchor="middle" dy=".36em" font-size="${br*1.05}" font-weight="800" fill="#fff" style="pointer-events:none">+${extra}</text></g>`}
+  return h}
+function renderTokInfo(){
+  const box=document.getElementById('tokinfo');if(!box)return;
+  const p=S.places.find(x=>x.id===curPlace),t=p&&(p.tok||[]).find(x=>x.id===selTok&&(editing||x.show));
+  if(!t){box.innerHTML='<span class="mute">Tocca un token per vedere nome e stati.</span>';return}
+  const st=(t.st||[]).filter(id=>STI[id]),c=lift(tcol(t));
+  let h=`<div class="tihead"><span class="tdot" style="--c:${c};--on:${textOn(c)}">${esc(tname(t).slice(0,2).toUpperCase())}</span><b>${esc(tname(t))}</b>${editing?`<button class="btn" data-act="tkEdit" data-tk="${t.id}">⚙️ Dettagli</button>`:''}</div>`;
+  h+=st.length?`<div class="stchips">${st.map(id=>`<span class="stchip">${STI[id]} ${STL[id]}</span>`).join('')}</div>`:'<p class="mute" style="margin:6px 0 0">Nessuno stato attivo.</p>';
+  if(editing)h+=`<details class="stpick" data-lv="stp" ${openLv.has('stp')?'open':''}><summary>Modifica gli stati</summary><div class="stgrid">${STS.map(([id,em,lb])=>`<button class="stbtn ${st.includes(id)?'on':''}" data-act="tst" data-pl="${p.id}" data-tk="${t.id}" data-s="${id}" aria-pressed="${st.includes(id)}"><span>${em}</span><small>${lb}</small></button>`).join('')}</div></details>`;
+  box.innerHTML=h}
+function tokRowHTML(p,t){
+  const pm=!!tlink(t),c=lift(tcol(t)),nm=tname(t),st=(t.st||[]).filter(id=>STI[id]),k=`data-pl="${p.id}" data-tk="${t.id}"`;
+  return `<details class="card compact tokrow" data-lv="tk${t.id}" ${openLv.has('tk'+t.id)?'open':''} style="border-left:10px solid ${c}"><summary><span class="tdot" style="--c:${c};--on:${textOn(c)}">${esc(nm.slice(0,2).toUpperCase())}</span><span class="an">${esc(nm)}</span><span class="tmini">${st.slice(0,4).map(i=>STI[i]).join('')}${st.length>4?'+':''}</span><span class="tvis" title="${t.show?'Visibile':'Nascosto'}">${t.show?'👁':'🚫'}</span></summary>
+<div class="tkf"><small>Nome</small><input ${k} data-k="name" value="${esc(nm)}" ${pm?'disabled':''}></div>
+<div class="tkf2"><div><small>Tipo</small><select ${k} data-k="kind" ${pm?'disabled':''}>${Object.keys(KN).map(x=>`<option value="${x}" ${t.kind===x?'selected':''}>${KN[x]}</option>`).join('')}</select></div><div><small>Colore</small><input type="color" ${k} data-k="color" value="${tcol(t)}" ${pm?'disabled title="Segue il colore del party"':''}></div></div>
+<label class="row"><input type="checkbox" ${k} data-k="show" ${t.show?'checked':''}> Visibile ai giocatori</label>
+${pm?`<label class="row"><input type="checkbox" ${k} data-k="stk" ${t.stk?'checked':''}> Usa lo sticker</label>`:''}
+<div class="tkf"><small>Dimensione</small><div class="stepper"><button class="btn" data-act="tsz" ${k} data-d="-0.1" aria-label="Più piccolo">−</button><b>${(+t.sz||1).toFixed(1)}×</b><button class="btn" data-act="tsz" ${k} data-d="0.1" aria-label="Più grande">+</button></div></div>
+<div class="tkf"><small>Stati</small><div class="stgrid">${STS.map(([id,em,lb])=>`<button class="stbtn ${(t.st||[]).includes(id)?'on':''}" data-act="tst" ${k} data-s="${id}" aria-pressed="${(t.st||[]).includes(id)}"><span>${em}</span><small>${lb}</small></button>`).join('')}</div></div>
+<button class="btn" data-act="delTok" ${k}>Elimina token</button></details>`}
 let tDrag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.thandle2');if(!h)return;const chip=h.closest('.tchip'),row=chip&&chip.parentElement;if(!row)return;e.preventDefault();tDrag={chip,row};chip.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(x){}});
 document.addEventListener('pointermove',e=>{if(!tDrag)return;const {chip,row}=tDrag,rb=row.getBoundingClientRect();if(e.clientX<rb.left+50)row.scrollLeft-=14;else if(e.clientX>rb.right-50)row.scrollLeft+=14;let before=null;for(const c of [...row.querySelectorAll('.tchip')].filter(c=>c!==chip)){const b=c.getBoundingClientRect();if(e.clientX<b.left+b.width/2){before=c;break}}row.insertBefore(chip,before)});
@@ -1800,13 +1853,13 @@ function placeDetail(p){
   let h=`<div class="tools"><button class="btn" data-act="backPlaces">← Luoghi</button></div><h2 style="font-size:30px">${esc(p.name||'Senza nome')}</h2>${rtd(p.desc)}`;
   h+=`<div id="mapbox" class="mapbox ${mfull?'mfull':''}">${turnBar(p)}<div class="tools">${tb('view','Guarda')}${tb('measure','📏 Misura')}${dm?tb('move','Muovi token')+tb('layer','🖼 Livelli')+tb('draw','✏️ Disegna')+tb('calib','Calibra griglia'):''}<label>Zoom <input type="range" id="zoom" min="100" max="600" value="${zoom}" style="width:120px;min-height:0"></label><button class="btn" id="fullBtn" data-act="full">${mfull?'✕ Esci da schermo intero':'⛶ Schermo intero'}</button></div>
 <div class="tools ${tool==='measure'?'':'hide'}" id="shapeRow"><span class="mute">Forma:</span>${sb('line','Linea')}${sb('circle','Cerchio')}${sb('square','Quadrato')}${sb('cone','Cono')}${sb('rect','Rettangolo')}</div>
-<div class="mapscroll"><div class="mapwrap" style="width:${zoom}%;aspect-ratio:${w}/${h0};${src?'':'background:#e8dfc8'}">${src?`<img id="mapimg" src="${esc(src)}" alt="Mappa di ${esc(p.name)}">`:''}<svg id="mapsvg" viewBox="0 0 ${w} ${h0}"></svg></div></div><div class="mute" id="mapMsg" role="status">${toolMsg()}</div></div>`;
+<div class="mapscroll"><div class="mapwrap" style="width:${zoom}%;aspect-ratio:${w}/${h0};${src?'':'background:#e8dfc8'}">${src?`<img id="mapimg" src="${esc(src)}" alt="Mappa di ${esc(p.name)}">`:''}<svg id="mapsvg" viewBox="0 0 ${w} ${h0}"></svg></div></div><div class="mute" id="mapMsg" role="status">${toolMsg()}</div><div id="tokinfo" class="tokinfo" aria-live="polite"></div></div>`;
   const vt=(p.tok||[]).filter(t=>dm||t.show);
   if(!dm)return h+(vt.length?'<p>'+vt.map(t=>{const c=tcol(t);return `<span class="tag" style="background:${c};color:${textOn(c)}">${esc(tname(t))}</span>`}).join('')+'</p>':'');
   const members=S.links.filter(l=>l.party);
-  const tokRows=(p.tok||[]).map(t=>{const pm=!!tlink(t);return `<div class="trow"><span><input type="color" data-pl="${p.id}" data-tk="${t.id}" data-k="color" value="${tcol(t)}" ${pm?'disabled title="Segue il colore del party"':''} aria-label="Colore token"><input data-pl="${p.id}" data-tk="${t.id}" data-k="name" value="${esc(tname(t))}" ${pm?'disabled':''} aria-label="Nome token"></span><select data-pl="${p.id}" data-tk="${t.id}" data-k="kind" ${pm?'disabled':''} aria-label="Tipo">${Object.keys(KN).map(k=>`<option value="${k}" ${t.kind===k?'selected':''}>${KN[k]}</option>`).join('')}</select><label class="row"><input type="checkbox" data-pl="${p.id}" data-tk="${t.id}" data-k="show" ${t.show?'checked':''}> Visibile</label>${pm?`<label class="row"><input type="checkbox" data-pl="${p.id}" data-tk="${t.id}" data-k="stk" ${t.stk?'checked':''}> Usa sticker</label>`:''}<label class="row">Dim. <input type="range" min="0.5" max="3" step="0.1" data-pl="${p.id}" data-tk="${t.id}" data-k="sz" value="${+t.sz||1}" aria-label="Grandezza token"></label><button class="btn" data-act="delTok" data-pl="${p.id}" data-tk="${t.id}" aria-label="Elimina token">✕</button></div>`}).join('');
+  const tokRows=(p.tok||[]).map(t=>tokRowHTML(p,t)).join('');
   const cols=[['#130d1c','Nero'],['#0e7c86','Verde acqua'],['#f0b13d','Ambra'],['#b4325a','Magenta'],['#ffffff','Bianco']];
-  h+=`<div class="card" style="margin-top:14px"><h3>Impostazioni del luogo</h3>
+  h+=`<div class="card" style="margin-top:14px"><details class="sect" data-lv="pset" ${openLv.has('pset')?'open':''}><summary>⚙️ Impostazioni del luogo</summary>
    <div class="fld"><small>Nome (uguale a quello scritto nelle quest)</small><input data-k="name" data-id="${p.id}" data-c="places" data-r="1" value="${esc(p.name)}"></div>
    <div class="fld"><small>Descrizione</small><textarea data-k="desc" data-id="${p.id}" data-c="places" data-r="1">${esc(p.desc)}</textarea></div>
    <div class="fld"><small>Carica immagine della mappa</small><input type="file" id="mapfile" accept="image/*"></div>
@@ -1814,16 +1867,17 @@ function placeDetail(p){
    <div class="fld"><small>Pixel per quadretto (o usa “Calibra griglia”)</small><input type="number" min="5" inputmode="decimal" data-k="gp" data-id="${p.id}" data-c="places" data-r="1" value="${Math.round(p.gp||70)}"></div>
    <div class="fld"><small>Unità di misura</small><select id="unit"><option value="ft" ${U(p)==='ft'?'selected':''}>Piedi (ft)</option><option value="m" ${U(p)==='m'?'selected':''}>Metri (m)</option></select></div>
    <div class="fld"><small>Valore di un quadretto (${U(p)==='m'?'di solito 1,5 m':'di solito 5 ft'})</small><input type="number" min="0.1" step="any" inputmode="decimal" data-k="ft" data-id="${p.id}" data-c="places" data-r="1" value="${p.ft||(U(p)==='m'?1.5:5)}"></div>
-   <div class="fld"><small>Grandezza dei token (tutti): ${(+p.ts||1).toFixed(1)}×</small><input type="range" min="0.5" max="3" step="0.1" data-k="ts" data-id="${p.id}" data-c="places" data-r="1" value="${+p.ts||1}"></div>
+   <div class="fld"><small>Grandezza dei token (tutti)</small><div class="stepper"><button class="btn" data-act="tszall" data-d="-0.1" aria-label="Più piccoli">−</button><b>${(+p.ts||1).toFixed(1)}×</b><button class="btn" data-act="tszall" data-d="0.1" aria-label="Più grandi">+</button></div></div>
    <label class="row"><input type="checkbox" data-a="grid" data-id="${p.id}" ${p.grid?'checked':''}> Mostra griglia</label>
    <label class="row"><input type="checkbox" data-a="sd" data-id="${p.id}" ${p.sd?'checked':''}> Disegni visibili ai giocatori</label>
    <label class="row"><input type="checkbox" data-a="show" data-id="${p.id}" ${p.show?'checked':''}> Luogo visibile ai giocatori</label>
    <div class="tools"><label>Colore disegno <select id="dcol">${cols.map(c=>`<option value="${c[0]}" ${dcolor===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></label><button class="btn" data-act="undoDr">Annulla ultimo disegno</button><button class="btn" data-act="clrDr">Cancella disegni</button></div>
-   ${turnsPanel(p)}${layersPanel(p)}<h3>Token</h3>
+   </details>${turnsPanel(p)}${layersPanel(p)}<details class="sect" data-lv="ptk" ${openLv.has('ptk')?'open':''}><summary>🎭 Token (${(p.tok||[]).length})</summary>
    <div class="tools"><button class="btn red" data-act="addTok" data-kind="pg">+ PG</button><button class="btn" data-act="addTok" data-kind="png">+ PNG</button><button class="btn" data-act="addTok" data-kind="nemico">+ Nemico</button></div>
    <div class="tools">${members.length?`<select id="pmsel" aria-label="Membro del party">${members.map(l=>`<option value="${l.id}">${esc(l.name||l.arc)}</option>`).join('')}</select><button class="btn" data-act="addPm">+ Token del membro</button><button class="btn" data-act="addParty">Aggiungi tutto il party</button>`:'<span class="mute">Segna dei social link come “Membro del party” per avere i loro token colorati.</span>'}</div>
    <div class="tools"><b>Colori predefiniti:</b>${Object.keys(KN).map(k=>`<label class="row"><input type="color" id="kc-${k}" value="${kcol(k)}" aria-label="Colore ${KN[k]}"> ${KN[k]}</label>`).join('')}<button class="btn" data-act="kcReset">Ripristina</button></div>
    ${tokRows||'<p class="mute">Nessun token. Usa “Muovi token” per trascinarli sulla mappa.</p>'}
+   </details>
    <button class="btn" data-act="del" data-c="places" data-id="${p.id}">Elimina luogo</button></div>`;
   return h;
 }
@@ -1841,7 +1895,7 @@ function measSVG(p,m,gp,sw){
   s+=`<text x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2-gp*.3}" text-anchor="middle" font-size="${gp*.4}" font-weight="700" fill="#130d1c" stroke="#fff" stroke-width="${sw*2}" paint-order="stroke" font-family="Alegreya Sans,Arial,sans-serif">${txt}</text>`;
   return s}
 function ovHTML(p){
-  const w=p.w||1000,h=p.h||700,gp=p.gp>4?p.gp:70,sw=Math.max(2,w/400),r=gp*.4;let s='';
+  const w=p.w||1000,h=p.h||700,gp=p.gp>4?p.gp:70,sw=Math.max(2,w/400),r=gp*.4;let s='';const scale=(()=>{const sv=document.getElementById('mapsvg'),bw=sv&&sv.getBoundingClientRect().width;return bw?bw/w:.4})();
   if(!safeSrc(tmpImg[p.id]||p.img))s+=`<rect width="${w}" height="${h}" fill="#e8dfc8"/>`;
   (p.layers||[]).filter(l=>l.vis!==false&&(editing||l.show)).forEach(l=>{const u=imgSrc(l);if(!u)return;const lw=+l.lw||w*.4,lh=lw*((l.nh||1)/(l.nw||1)),tr=`translate(${l.x==null?w/2:l.x},${l.y==null?h/2:l.y}) rotate(${l.rot||0})`;
     s+=`<image class="lyr${l.lock?' lk':''}" data-id="${l.id}" href="${esc(u)}" x="${-lw/2}" y="${-lh/2}" width="${lw}" height="${lh}" transform="${tr}" opacity="${l.op==null?1:l.op}" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:${esc(l.bm||'normal')}"/>`;
@@ -1849,7 +1903,7 @@ function ovHTML(p){
   if(p.grid)s+=`<defs><pattern id="gpat" width="${gp}" height="${gp}" patternUnits="userSpaceOnUse"><path d="M${gp} 0H0V${gp}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#gpat)"/>`;
   (((editing||p.sd)?(p.dr||[]):[]).concat(cur?[cur]:[])).forEach(d=>{s+=`<polyline points="${d.p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${esc(d.c)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`});
   (p.tok||[]).filter(t=>editing||t.show).forEach(t=>{const c=tcol(t),nm=tname(t),si=(t.stk&&t.pm)?stkSrc(t.pm):'',r=gp*.4*(+p.ts||1)*(+t.sz||1);
-    s+=`<g class="tk" data-id="${t.id}" transform="translate(${t.x},${t.y})" opacity="${t.show?1:.55}" style="cursor:${editing&&tool==='move'?'grab':'default'}">${si?`<circle r="${r}" fill="transparent"/><image href="${si}" x="${-r*1.15}" y="${-r*1.15}" width="${2.3*r}" height="${2.3*r}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))"/>`:`<circle r="${r}" fill="${c}" stroke="#fff" stroke-width="${sw}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/>`}${si?'':`<text text-anchor="middle" dy=".35em" font-size="${r*.72}" font-weight="700" fill="${textOn(c)}" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.slice(0,2).toUpperCase())}</text>`}<text y="${r*1.65}" text-anchor="middle" font-size="${r*.5}" font-weight="700" fill="#130d1c" stroke="#fff" stroke-width="${sw*1.2}" paint-order="stroke" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text></g>`});
+    s+=`<g class="tk" data-id="${t.id}" transform="translate(${t.x},${t.y})" opacity="${t.show?1:.55}" style="cursor:${editing&&tool==='move'?'grab':'default'}">${si?`<circle r="${r}" fill="transparent"/><image href="${si}" x="${-r*1.15}" y="${-r*1.15}" width="${2.3*r}" height="${2.3*r}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))"/>`:`<circle r="${r}" fill="${c}" stroke="#fff" stroke-width="${sw}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${sw/2}"/>`}${si?'':`<text text-anchor="middle" dy=".35em" font-size="${r*.72}" font-weight="700" fill="${textOn(c)}" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.slice(0,2).toUpperCase())}</text>`}<text y="${r*1.65}" text-anchor="middle" font-size="${r*.5}" font-weight="700" fill="#130d1c" stroke="#fff" stroke-width="${sw*1.2}" paint-order="stroke" font-family="Alegreya Sans,Arial,sans-serif" style="pointer-events:none">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text>${tkBadges(t,r,sw,scale)}${selTok===t.id?`<circle r="${r*1.28}" fill="none" stroke="#7b4dff" stroke-width="${sw*1.4}" stroke-dasharray="${sw*3} ${sw*2}" style="pointer-events:none"/>`:''}</g>`});
   if(meas)s+=measSVG(p,meas,gp,sw);
   return s;
 }
@@ -1859,16 +1913,18 @@ function bindMap(){
   const im0=$('#mapimg');if(im0)im0.onerror=()=>{const m=$('#mapMsg');if(m)m.textContent='Immagine non trovata: controlla il percorso, che il file sia caricato su GitHub e le maiuscole/minuscole (anche .png e .PNG sono diversi).'};
   const im=$('#mapimg');if(im&&!p.w){im.onload=()=>{p.w=im.naturalWidth;p.h=im.naturalHeight;if(editing)touch();render()}}
   svg.style.touchAction=tool==='view'?'auto':'none';
+  svg.addEventListener('click',e=>{if(dragMoved){dragMoved=false;return}const tk=e.target.closest&&e.target.closest('.tk');if(tool!=='view'&&tool!=='move')return;if(tk){selTok=tk.dataset.id;redraw();renderTokInfo()}else if(tool==='view'&&selTok){selTok='';redraw();renderTokInfo()}});
+  renderTokInfo();
   svg.classList.toggle('layermode',editing&&tool==='layer');{const cc=$('.tchip.cur');if(cc){const r=cc.parentElement;r.scrollLeft=cc.offsetLeft-r.clientWidth/2+cc.clientWidth/2}}let down=false;
   const P=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*(p.w||1000),y:(e.clientY-r.top)/r.height*(p.h||700)}};
-  svg.onpointerdown=e=>{const q=P(e),tk=e.target.closest&&e.target.closest('.tk');
+  svg.onpointerdown=e=>{const q=P(e),tk=e.target.closest&&e.target.closest('.tk');dragMoved=false;
     if(editing&&tool==='move'&&tk){drag=(p.tok||[]).find(t=>t.id===tk.dataset.id);dOff=null;down=!!drag}
     else if(editing&&tool==='layer'){const ly=e.target.closest&&e.target.closest('.lyr'),L=ly&&(p.layers||[]).find(x=>x.id===ly.dataset.id);if(L&&!L.lock){drag=L;selLayer=L.id;dOff={x:(L.x==null?(p.w||1000)/2:L.x)-q.x,y:(L.y==null?(p.h||700)/2:L.y)-q.y};down=true}else{selLayer='';redraw()}}
     else if(tool==='measure'||tool==='calib'){meas={a:q,b:q,s:tool==='calib'?'line':shape};down=true}
     else if(editing&&tool==='draw'){cur={c:dcolor,p:[[Math.round(q.x),Math.round(q.y)]]};down=true}
     if(down){svg.setPointerCapture(e.pointerId);redraw()}};
   svg.onpointermove=e=>{if(!down)return;const q=P(e);
-    if(drag){drag.x=Math.round(q.x+(dOff?dOff.x:0));drag.y=Math.round(q.y+(dOff?dOff.y:0))}
+    if(drag){dragMoved=true;drag.x=Math.round(q.x+(dOff?dOff.x:0));drag.y=Math.round(q.y+(dOff?dOff.y:0))}
     else if(cur){const l=cur.p[cur.p.length-1];if(Math.hypot(l[0]-q.x,l[1]-q.y)>(p.w||1000)/300)cur.p.push([Math.round(q.x),Math.round(q.y)])}
     else if(meas)meas.b=q;
     redraw()};
@@ -1886,7 +1942,8 @@ async function upMap(file,p){
   if(as){try{const r=await as.upload(file);p.img=r.url;p.aid=r.id;delete tmpImg[p.id];touch();render();return}catch(e){msg('Caricamento non riuscito: '+(e.message||e))}}
   tmpImg[p.id]=url;render();msg('Immagine solo temporanea su questo dispositivo: per salvarla serve il caricamento da editor, oppure usa un indirizzo immagine.')
 }
-document.addEventListener('input',e=>{const SV={shq:v=>shq=v,qs:v=>qq=v,ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%'}});
+document.addEventListener('input',e=>{const SV={shq:v=>shq=v,qs:v=>qq=v,ls:v=>lq=v,aq:v=>aq=v,lwl:v=>lwl=v,lbl:v=>lbl=v,awl:v=>awl=v,abl:v=>abl=v};if(SV[e.target.id]){const id=e.target.id;SV[id](e.target.value);const pos=e.target.selectionStart;render();const n=$('#'+id);if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(e.target.id==='zoom'){zoom=+e.target.value;const w=$('.mapwrap');if(w)w.style.width=zoom+'%';if(redraw)redraw()}});
+window.addEventListener('resize',()=>{if(redraw&&tab==='places')redraw()});
 /* ---------- render ---------- */
 function themeStage(){
   const b=document.body.style,st=tab==='links'&&$('#stage');
@@ -1906,7 +1963,7 @@ function render(){
 const find=(c,id)=>S[c].find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act],#dmBtn');if(!t||t===document.body)return;
-  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon','itVis','itMv','shVisAll','lyEye','lyUp','lyDn','lyCenter','lyDel','lyAddPath','rmImg2','tnext','tprev','treset','tadd','taddall','tdel','tmv'];
+  const MUT=['swatch','rank','addLink','pp','pm','lvl','del','delRule','addRule','ruleMv','addTok','delTok','addPm','addParty','kcReset','undoDr','clrDr','rmImg','newPlace','impPlaces','sp','sm','addQuest','addAbil','addGiant','addUtil','setToday','saveDay','imp','dlAll','dlPl','expAll','expPl','bkExp','bkImp','newQAb','addShop','delShop','addItem','delItem','shopAll','shopNone','shApply','rmItImg','stu','addRole','delRole','addAct','delAct','roleMv','rmPlImg','roleIcon','itVis','itMv','shVisAll','lyEye','lyUp','lyDn','lyCenter','lyDel','lyAddPath','rmImg2','tnext','tprev','treset','tadd','taddall','tdel','tmv','tst','tsz','tszall'];
   if(!editing&&MUT.includes(t.dataset.act))return;
   if(t.id==='dmBtn'){if(editing){editing=false;if(dmVia==='all'){dmAuth=false;dmVia=''}render()}else if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';render();onDM()}else askPin().then(ok=>{if(ok){editing=true;dmVia='';render();onDM()}});return}
   if(t.id==='gearBtn'&&!editing){if(cfg().allDM){editing=true;dmAuth=true;dmVia='all';tab='settings';render();window.scrollTo(0,0);onDM();return}askPin().then(ok=>{if(ok){editing=true;dmVia='';tab='settings';render();window.scrollTo(0,0);onDM()}});return}
@@ -2005,7 +2062,11 @@ document.addEventListener('click',e=>{
   else if(a==='addPm'||a==='addParty'){const p=find('places',curPlace),ids=a==='addPm'?[($('#pmsel')||{}).value]:S.links.filter(l=>l.party).map(l=>l.id);let i=0;ids.forEach(lid=>{const l=S.links.find(x=>x.id===lid);if(!l||(p.tok||[]).some(k=>k.pm===lid))return;const nt={id:uid(),pm:lid,name:l.name||l.arc,kind:'pg',color:pc(l),x:Math.round((p.w||1000)/2+i*60),y:Math.round((p.h||700)/2),show:false};(p.tok=p.tok||[]).push(nt);addTurn(p,nt);i++});touch();render()}
   else if(a==='kcReset'){delete S.kc;touch();render()}
   else if(a==='addTok'){const p=find('places',curPlace),k=t.dataset.kind;const nt={id:uid(),name:KN[k],kind:k,x:Math.round((p.w||1000)/2),y:Math.round((p.h||700)/2),show:false};(p.tok=p.tok||[]).push(nt);addTurn(p,nt);touch();render()}
-  else if(a==='delTok'){const p=find('places',t.dataset.pl);const tid=t.dataset.tk;p.tok=p.tok.filter(k=>k.id!==tid);p.turns=(p.turns||[]).filter(e=>e.tok!==tid);if(!p.turns.some(e=>e.id===p.turnCur))p.turnCur=p.turns[0]?p.turns[0].id:'';touch();render()}
+  else if(a==='delTok'){const p=find('places',t.dataset.pl),tid=t.dataset.tk,tk=(p.tok||[]).find(k=>k.id===tid);ask('Eliminare il token “'+(tk?tname(tk):'')+'”?').then(ok=>{if(!ok)return;p.tok=p.tok.filter(k=>k.id!==tid);p.turns=(p.turns||[]).filter(e=>e.tok!==tid);if(!p.turns.some(e=>e.id===p.turnCur))p.turnCur=p.turns[0]?p.turns[0].id:'';if(selTok===tid)selTok='';touch();render()})}
+  else if(a==='tst'){const p=find('places',t.dataset.pl),tk=(p.tok||[]).find(x=>x.id===t.dataset.tk);if(tk){const A=new Set(tk.st||[]),sid=t.dataset.s;if(A.has(sid))A.delete(sid);else A.add(sid);tk.st=[...A];touch();render()}}
+  else if(a==='tsz'){const p=find('places',t.dataset.pl),tk=(p.tok||[]).find(x=>x.id===t.dataset.tk);if(tk){tk.sz=Math.min(3,Math.max(.5,Math.round(((+tk.sz||1)+(+t.dataset.d))*10)/10));touch();render()}}
+  else if(a==='tszall'){const p=find('places',curPlace);p.ts=Math.min(3,Math.max(.5,Math.round(((+p.ts||1)+(+t.dataset.d))*10)/10));touch();render()}
+  else if(a==='tkEdit'){if(mfull)toggleFull();selTok=t.dataset.tk;openLv.add('ptk');openLv.add('tk'+selTok);render();setTimeout(()=>{const el=document.querySelector('[data-lv="tk'+selTok+'"]');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},60)}
   else if(a==='undoDr'){const p=find('places',curPlace);(p.dr||[]).pop();touch();render()}
   else if(a==='clrDr'){ask('Cancellare tutti i disegni?').then(ok=>{if(ok){find('places',curPlace).dr=[];touch();render()}})}
   else if(a==='expAll'||a==='expPl'){const j=JSON.stringify(a==='expAll'?S:playerData(),null,1),ta=$('#dataT'),msg=m=>$('#dataMsg').textContent=m;ta.value=j;ta.select();
